@@ -54,16 +54,17 @@ fresh_guard/
 │   ├── src/index.js              # HTTPS POST /diagnose -> gemini-3.5-flash-lite
 │   └── wrangler.toml             # Worker config (zero secrets committed)
 ├── docs/                         # Proposal PRD, SRS v2.0, SDS v2.0, STD v2.0, Manuals
-├── process_forms/                # TSPi Workbooks (LOGT, LOGD, LOGTEST, LOGAI) & Meeting Minutes
-├── lib/                          # Flutter / Dart application source code
-│   ├── main.dart                 # App entry point, Firebase init & MultiProvider
-│   ├── core/                     # Material 3 theme (WCAG 2.2 AA), constants, routes, exceptions
-│   ├── models/                   # Data models (users, rooms, telemetry, incidents, batches, AI)
-│   ├── repositories/             # Abstract + Firestore repositories
-│   ├── services/                 # DiagnosticService, LocalHeuristicEngine, NotificationService
-│   ├── providers/                # Provider ChangeNotifiers (Auth, Facility, Telemetry, Incident, FEFO, AI)
-│   ├── screens/                  # UI-01 to UI-06 + 4-tab MainShellScreen
-│   └── widgets/                  # Reusable accessible cards and status/ESD banners
-├── test/                         # Automated tests (unit ~60%, widget ~30%, integration ~10%)
+├── process_forms/                # TSPi Workbooks (LOGT, LOGD, LOGTEST, LOGAI) & Minutes
+├── src/                          # Flutter / Dart mobile application project
+│   ├── lib/
+│   │   ├── main.dart             # App entry point, Firebase init & MultiProvider
+│   │   ├── core/                 # Material 3 theme (WCAG 2.2 AA), constants, routes, exceptions
+│   │   ├── models/               # Data models (users, rooms, telemetry, incidents, batches, AI)
+│   │   ├── repositories/         # Abstract + Firestore repositories
+│   │   ├── services/             # DiagnosticService, LocalHeuristicEngine, NotificationService
+│   │   ├── providers/            # Provider ChangeNotifiers (Auth, Facility, Telemetry, Incident, FEFO, AI)
+│   │   ├── screens/              # UI-01 to UI-06 + 4-tab MainShellScreen
+│   │   └── widgets/              # Reusable accessible cards and status/ESD banners
+│   └── test/                     # Automated tests (unit ~60%, widget ~30%, integration ~10%)
 ├── .gitignore                    # Excludes build artifacts, keystores & .env secrets (NFR-02)
 └── README.md                     # Project overview & setup guide
