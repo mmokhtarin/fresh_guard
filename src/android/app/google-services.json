@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "265053758308",
+    "project_id": "freshguard-icsd",
+    "storage_bucket": "freshguard-icsd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:265053758308:android:055c545682674970291071",
+        "android_client_info": {
+          "package_name": "my.unimas.byte67.fresh_guard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOlbPzUHfkxQZDsNAH_pqGOJvdWhtNs9s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
