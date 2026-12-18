@@ -33,5 +33,5 @@ class AppConstants {
 
   // Cloudflare Worker proxy URL (updated once deployed)
   static const String aiProxyUrl =
-      'https://freshguard-ai-proxy.workers.dev/diagnose';
+      'https://freshguard-ai-proxy.byte67-freshguard.workers.dev/diagnose';
 }
