@@ -1,8 +1,13 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'core/constants/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
+import 'providers/auth_provider.dart';
+import 'providers/facility_provider.dart';
+import 'repositories/auth_repository.dart';
+import 'repositories/room_repository.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/room_setup_screen.dart';
@@ -17,20 +22,41 @@ Future<void> main() async {
 
 /// Root Material Design 3 application for FreshGuard (FG-ICSD).
 class FreshGuardApp extends StatelessWidget {
-  const FreshGuardApp({super.key});
+  final IAuthRepository? authRepository;
+  final IRoomRepository? roomRepository;
+
+  const FreshGuardApp({
+    super.key,
+    this.authRepository,
+    this.roomRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'FreshGuard: Intelligent Cold Storage Diagnostics',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      initialRoute: AppRoutes.login,
-      routes: {
-        AppRoutes.login: (context) => const LoginScreen(),
-        AppRoutes.mainShell: (context) => const MainShellScreen(),
-        AppRoutes.roomSetup: (context) => const RoomSetupScreen(),
-      },
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(
+            authRepository ?? FirebaseAuthRepository(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => FacilityProvider(
+            roomRepository ?? FirestoreRoomRepository(),
+          )..startListening(),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'FreshGuard: Intelligent Cold Storage Diagnostics',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        initialRoute: AppRoutes.login,
+        routes: {
+          AppRoutes.login: (context) => const LoginScreen(),
+          AppRoutes.mainShell: (context) => const MainShellScreen(),
+          AppRoutes.roomSetup: (context) => const RoomSetupScreen(),
+        },
+      ),
     );
   }
 }
