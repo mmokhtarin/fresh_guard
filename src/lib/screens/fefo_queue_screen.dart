@@ -789,7 +789,7 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      value: selectedRoomId,
+                      initialValue: selectedRoomId,
                       decoration: const InputDecoration(
                         labelText: 'Cold Room',
                         border: OutlineInputBorder(),
