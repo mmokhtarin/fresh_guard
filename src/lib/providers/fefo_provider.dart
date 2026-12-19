@@ -135,6 +135,111 @@ class FefoProvider extends ChangeNotifier {
       },
     );
   }
+  /// Registers a new perishable [batch] after FR-10 validation and BR-01 RBAC check.
+  /// Throws [PermissionException] if the current user is an `auditor`.
+  /// Throws [ValidationException] if required fields are empty or
+  /// `initialExpiryDate` is not in the future.
+  Future<void> registerBatch(InventoryBatch batch) async {
+    _requireWritePermission();
+
+    if (batch.batchCode.trim().isEmpty ||
+        batch.produceName.trim().isEmpty ||
+        batch.roomId.trim().isEmpty ||
+        batch.quantityCrates <= 0) {
+      throw const ValidationException(
+        'All fields are required and crates must be greater than zero.',
+      );
+    }
+
+    if (!batch.initialExpiryDate.isAfter(DateTime.now())) {
+      throw const ValidationException(
+        'Expiration date must be in the future.',
+      );
+    }
+
+    final normalised = InventoryBatch(
+      batchId: batch.batchId,
+      batchCode: batch.batchCode.trim(),
+      produceName: batch.produceName.trim(),
+      quantityCrates: batch.quantityCrates,
+      roomId: batch.roomId.trim(),
+      arrivalDate: batch.arrivalDate,
+      initialExpiryDate: batch.initialExpiryDate,
+      effectiveExpiryDate: batch.initialExpiryDate,
+      stressPenaltyHours: 0,
+      isStressed: false,
+      savedFromBreach: false,
+      dispatchStatus: 'Active',
+    );
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _repo.addBatch(normalised);
+      _activeBatches = [..._activeBatches, normalised];
+    } catch (e) {
+      _errorMessage = 'Failed to register batch: $e';
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Dispatches an active batch and records FR-SUS-01 saved-stock status.
+  /// Throws [PermissionException] if the current user is an `auditor` (BR-01).
+  Future<void> dispatchBatch(String batchId, String staffId) async {
+    _requireWritePermission();
+
+    final index = _activeBatches.indexWhere((b) => b.batchId == batchId);
+    if (index == -1) return;
+
+    final batch = _activeBatches[index];
+    final now = DateTime.now();
+    final effectiveStaffId =
+        staffId.trim().isEmpty ? _getCurrentUserId() : staffId.trim();
+
+    // FR-SUS-01 (SDG 12.3): only stressed batches dispatched before expiry count as saved.
+    final saved = batch.isStressed && batch.effectiveExpiryDate.isAfter(now);
+
+    await _repo.markDispatched(
+      batchId: batch.batchId,
+      dispatchedBy: effectiveStaffId,
+      dispatchedAt: now,
+      savedFromBreach: saved,
+    );
+
+    final dispatched = InventoryBatch(
+      batchId: batch.batchId,
+      batchCode: batch.batchCode,
+      produceName: batch.produceName,
+      quantityCrates: batch.quantityCrates,
+      roomId: batch.roomId,
+      arrivalDate: batch.arrivalDate,
+      initialExpiryDate: batch.initialExpiryDate,
+      effectiveExpiryDate: batch.effectiveExpiryDate,
+      stressPenaltyHours: batch.stressPenaltyHours,
+      isStressed: batch.isStressed,
+      savedFromBreach: saved,
+      dispatchStatus: 'Dispatched',
+      dispatchedBy: effectiveStaffId,
+      dispatchedAt: now,
+    );
+
+    _activeBatches = _activeBatches.where((b) => b.batchId != batchId).toList();
+    _dispatchedHistory = [dispatched, ..._dispatchedHistory];
+    notifyListeners();
+  }
+
+  void _requireWritePermission() {
+    if (!canModify) {
+      throw const PermissionException(
+        'Auditor role has read-only access and cannot modify batches.',
+      );
+    }
+  }
 
   @override
   void dispose() {
