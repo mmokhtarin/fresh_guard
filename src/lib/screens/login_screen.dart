@@ -61,10 +61,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 16),
-                  const Icon(
-                    Icons.shield_outlined,
-                    size: 60,
-                    color: AppTheme.brightMint,
+                  Image.asset(
+                    'assets/images/freshguard_logo.png',
+                    height: 76,
                     semanticLabel: 'FreshGuard Logo',
                   ),
                   const SizedBox(height: 10),
