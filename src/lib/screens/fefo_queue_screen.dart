@@ -284,4 +284,372 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
       ),
     );
   }
+  Widget _buildLoadingSkeleton() {
+    return Column(
+      children: List.generate(
+        3,
+        (_) => Container(
+          height: 112,
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE2E8F0),
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(FefoProvider provider) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEE2E2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFCA5A5)),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.error_outline, color: Color(0xFF991B1B), size: 32),
+          const SizedBox(height: 8),
+          Text(
+            provider.errorMessage ?? 'Unable to load FEFO queue.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF991B1B), fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: FilledButton.icon(
+              onPressed: provider.startListening,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveList(
+    BuildContext context,
+    FefoProvider provider,
+    List<InventoryBatch> queue,
+  ) {
+    if (queue.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(28),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: const Column(
+          children: [
+            Icon(Icons.inventory_2_outlined, size: 40, color: Color(0xFF64748B)),
+            SizedBox(height: 10),
+            Text(
+              'No active batches',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF334155),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: List.generate(
+        queue.length,
+        (index) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _buildBatchCard(
+            batch: queue[index],
+            rank: index + 1,
+            isExpired: provider.isCriticalExpired(queue[index]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryList(List<InventoryBatch> history) {
+    if (history.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(28),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: const Text(
+          'No dispatched batches in the last 90 days',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF475569), fontSize: 14),
+        ),
+      );
+    }
+
+    return Column(
+      children: history
+          .map(
+            (batch) => Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        '${batch.batchCode} ${batch.produceName}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: _headerNavy,
+                        ),
+                      ),
+                      if (batch.savedFromBreach)
+                        const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_circle, size: 16, color: Color(0xFF0F5132)),
+                            SizedBox(width: 4),
+                            Text(
+                              'SAVED (SDG 12.3)',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0F5132),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${batch.quantityCrates} Crates • ${_roomLabel(batch.roomId)} • Dispatched',
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildBatchCard({
+    required InventoryBatch batch,
+    required int rank,
+    required bool isExpired,
+  }) {
+    final isTop = rank == 1;
+    final remaining = batch.effectiveExpiryDate.difference(DateTime.now());
+    final timeLabel = _formatRemaining(remaining, isExpired);
+
+    final Color borderColor = isExpired
+        ? const Color(0xFFDC2626)
+        : isTop
+            ? const Color(0xFFF59E0B)
+            : const Color(0xFFE2E8F0);
+
+    final String rankText =
+        isTop ? 'PRIORITY #1 - DISPATCH NEXT' : 'QUEUE #$rank';
+
+    return Semantics(
+      container: true,
+      label:
+          '$rankText, ${batch.batchCode} ${batch.produceName}, ${_roomLabel(batch.roomId)}, $timeLabel, ${batch.quantityCrates} crates'
+          '${batch.isStressed ? ", stress penalty minus ${batch.stressPenaltyHours} hours" : ""}'
+          '${isExpired ? ", critical inspect immediately" : ""}',
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: borderColor, width: isTop || isExpired ? 1.6 : 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isExpired
+                        ? const Color(0xFFFEE2E2)
+                        : isTop
+                            ? const Color(0xFFFEF3C7)
+                            : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isExpired
+                            ? Icons.warning_amber_rounded
+                            : isTop
+                                ? Icons.priority_high_rounded
+                                : Icons.schedule_outlined,
+                        size: 14,
+                        color: isExpired
+                            ? const Color(0xFF991B1B)
+                            : isTop
+                                ? const Color(0xFF92400E)
+                                : const Color(0xFF475569),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        rankText,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: isExpired
+                              ? const Color(0xFF991B1B)
+                              : isTop
+                                  ? const Color(0xFF92400E)
+                                  : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  _roomLabel(batch.roomId),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  '${batch.batchCode} ${batch.produceName}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: _headerNavy,
+                  ),
+                ),
+                Text(
+                  timeLabel,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: isExpired || batch.isStressed
+                        ? const Color(0xFFB91C1C)
+                        : const Color(0xFF0F766E),
+                  ),
+                ),
+              ],
+            ),
+            if (isExpired) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFFFCA5A5)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline, size: 14, color: Color(0xFF991B1B)),
+                    SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        'CRITICAL - INSPECT IMMEDIATELY',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF991B1B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (batch.isStressed) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFFFECACA)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.local_fire_department_outlined,
+                      size: 14,
+                      color: Color(0xFFDC2626),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        'STRESS PENALTY: -${batch.stressPenaltyHours}h (BR-03)',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              '${batch.quantityCrates} Crates',
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatRemaining(Duration remaining, bool isExpired) {
+    if (isExpired) return '0 hrs left';
+    final hours = remaining.inHours;
+    if (hours < 48) return '$hours hrs left';
+    final days = (hours / 24).round();
+    return '$days days left';
+  }
 }
