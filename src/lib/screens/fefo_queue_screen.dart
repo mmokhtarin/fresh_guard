@@ -652,4 +652,73 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
     final days = (hours / 24).round();
     return '$days days left';
   }
+
+  Widget _buildBottomDispatchBar(
+    BuildContext context,
+    FefoProvider provider,
+    InventoryBatch topBatch,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+      ),
+      child: Semantics(
+        button: true,
+        enabled: provider.canModify,
+        label: provider.canModify
+            ? 'Dispatch ${topBatch.batchCode} batch'
+            : 'Read-only auditor role. Dispatch button disabled.',
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _headerNavy,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: const Color(0xFFCBD5E1),
+              disabledForegroundColor: const Color(0xFF475569),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: provider.canModify
+                ? () async {
+                    try {
+                      await provider.dispatchBatch(
+                        topBatch.batchId,
+                        widget.currentStaffId,
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Dispatched ${topBatch.batchCode} (${topBatch.produceName})',
+                            ),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(e.toString())),
+                        );
+                      }
+                    }
+                  }
+                : null,
+            child: Text(
+              'DISPATCH ${topBatch.batchCode} BATCH →',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
