@@ -25,3 +25,78 @@ abstract class IBatchRepository {
     required bool savedFromBreach,
   });
 }
+
+/// Cloud Firestore implementation of [IBatchRepository] targeting the
+/// `batches/{batchId}` collection.
+class FirestoreBatchRepository implements IBatchRepository {
+  static const String _collectionName = 'batches';
+  static const int _historyRetentionDays = 90;
+
+  final FirebaseFirestore _firestore;
+
+  /// Creates a [FirestoreBatchRepository], defaulting to [FirebaseFirestore.instance].
+  FirestoreBatchRepository({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  CollectionReference<Map<String, dynamic>> get _batchesRef =>
+    _firestore.collection(_collectionName);
+
+  @override
+  Stream<List<InventoryBatch>> watchActiveBatches() {
+    // BR-04 sorting is performed client-side in FefoProvider to avoid extra
+    // Firestore composite indexes and keep offline sorting instant (< 5 ms).
+    return _batchesRef
+        .where('dispatchStatus', isEqualTo: 'Active')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => InventoryBatch.fromJson(doc.data(), doc.id))
+              .toList(),
+        );
+  }
+
+  @override
+  Stream<List<InventoryBatch>> watchDispatchedHistory() {
+    // SRS Table 3.10: Dispatched history is retained for 90 days.
+    final cutoff = DateTime.now().subtract(
+      const Duration(days: _historyRetentionDays),
+    );
+    return _batchesRef
+        .where('dispatchStatus', isEqualTo: 'Dispatched')
+        .where(
+          'dispatchedAt',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(cutoff),
+        )
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => InventoryBatch.fromJson(doc.data(), doc.id))
+              .toList(),
+        );
+  }
+
+  @override
+  Future<void> addBatch(InventoryBatch batch) async {
+    await _batchesRef.doc(batch.batchId).set(batch.toJson());
+  }
+
+  @override
+  Future<void> updateBatch(InventoryBatch batch) async {
+    await _batchesRef.doc(batch.batchId).update(batch.toJson());
+  }
+
+  @override
+  Future<void> markDispatched({
+    required String batchId,
+    required String dispatchedBy,
+    required DateTime dispatchedAt,
+    required bool savedFromBreach,
+  }) async {
+    await _batchesRef.doc(batchId).update({
+      'dispatchStatus': 'Dispatched',
+      'dispatchedBy': dispatchedBy,
+      'dispatchedAt': Timestamp.fromDate(dispatchedAt),
+      'savedFromBreach': savedFromBreach,
+    });
+  }
+}
