@@ -721,4 +721,182 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
       ),
     );
   }
+
+  Future<void> _showRegisterBatchSheet(
+    BuildContext context,
+    FefoProvider provider,
+  ) async {
+    final codeCtrl = TextEditingController();
+    final produceCtrl = TextEditingController();
+    final cratesCtrl = TextEditingController();
+    String selectedRoomId = widget.roomNames.keys.first;
+    DateTime? selectedExpiry = DateTime.now().add(const Duration(days: 5));
+    String? inlineError;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Register New Batch',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: _headerNavy,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: codeCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Batch Code (e.g. #B-104)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: produceCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Produce Name (e.g. Spinach)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: cratesCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Quantity (Crates)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: selectedRoomId,
+                      decoration: const InputDecoration(
+                        labelText: 'Cold Room',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: widget.roomNames.entries
+                          .map(
+                            (e) => DropdownMenuItem(
+                              value: e.key,
+                              child: Text(e.value),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setSheetState(() => selectedRoomId = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        alignment: Alignment.centerLeft,
+                      ),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: sheetContext,
+                          initialDate: selectedExpiry ??
+                              DateTime.now().add(const Duration(days: 5)),
+                          firstDate: DateTime.now().subtract(
+                            const Duration(days: 30),
+                          ),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 365),
+                          ),
+                        );
+                        if (picked != null) {
+                          setSheetState(() => selectedExpiry = picked);
+                        }
+                      },
+                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      label: Text(
+                        selectedExpiry == null
+                            ? 'Select Initial Expiry Date'
+                            : 'Expiry: ${selectedExpiry!.toLocal().toString().split(' ').first}',
+                      ),
+                    ),
+                    if (inlineError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        inlineError!,
+                        style: const TextStyle(
+                          color: Color(0xFFB91C1C),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _accentTeal,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () async {
+                          final crates = int.tryParse(cratesCtrl.text.trim()) ?? 0;
+                          final now = DateTime.now();
+                          final batch = InventoryBatch(
+                            batchId: 'batch-${now.millisecondsSinceEpoch}',
+                            batchCode: codeCtrl.text.trim(),
+                            produceName: produceCtrl.text.trim(),
+                            quantityCrates: crates,
+                            roomId: selectedRoomId,
+                            arrivalDate: now,
+                            initialExpiryDate: selectedExpiry ?? now,
+                            effectiveExpiryDate: selectedExpiry ?? now,
+                          );
+
+                          try {
+                            await provider.registerBatch(batch);
+                            if (sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          } catch (e) {
+                            setSheetState(() {
+                              inlineError = e is ValidationException
+                                  ? e.message
+                                  : e.toString();
+                            });
+                          }
+                        },
+                        child: const Text('Save Batch'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    codeCtrl.dispose();
+    produceCtrl.dispose();
+    cratesCtrl.dispose();
+  }
 }
