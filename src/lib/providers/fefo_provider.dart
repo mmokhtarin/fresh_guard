@@ -53,14 +53,12 @@ class FefoProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  /// Creates a [FefoProvider] backed by [repo] and lightweight user callbacks.
+  /// Creates a [FefoProvider] backed by [_repo] and lightweight user callbacks.
   FefoProvider({
-    required IBatchRepository repo,
-    required String Function() getCurrentUserId,
-    required String Function() getCurrentUserRole,
-  })  : _repo = repo,
-        _getCurrentUserId = getCurrentUserId,
-        _getCurrentUserRole = getCurrentUserRole;
+    required this._repo,
+    required this._getCurrentUserId,
+    required this._getCurrentUserRole,
+  });
 
   /// Whether the provider is currently waiting for stream data or writes.
   bool get isLoading => _isLoading;
