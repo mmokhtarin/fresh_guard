@@ -241,6 +241,69 @@ class FefoProvider extends ChangeNotifier {
     }
   }
 
+  /// Applies BR-03 storage-stress penalties to all active batches in [roomId].
+  ///
+  /// For every full 15 minutes of critical breach, deducts 6 hours from
+  /// `effectiveExpiryDate`, increments `stressPenaltyHours`, and sets
+  /// `isStressed = true`. Batches in other rooms remain untouched.
+  ///
+  /// **Idempotency design choice:** Because breach duration updates repeatedly
+  /// while an incident remains open, this method tracks applied blocks per room
+  /// in [_appliedPenaltyBlocks] and applies only the delta
+  /// (`newBlocks - appliedBlocks`) so repeated calls never double-penalise.
+  Future<void> applyStressPenalty(String roomId, int breachMinutes) async {
+    if (breachMinutes < breachMinutesPerBlock) return;
+
+    final newBlocks = breachMinutes ~/ breachMinutesPerBlock;
+    final alreadyApplied = _appliedPenaltyBlocks[roomId] ?? 0;
+    final deltaBlocks = newBlocks - alreadyApplied;
+
+    if (deltaBlocks <= 0) return;
+
+    final deltaHours = deltaBlocks * penaltyHoursPerBlock;
+    final updatedList = <InventoryBatch>[];
+
+    for (final batch in _activeBatches) {
+      if (batch.roomId != roomId) {
+        updatedList.add(batch);
+        continue;
+      }
+
+      // BR-03: deduct 6 h per newly completed 15-min critical breach block.
+      final updated = InventoryBatch(
+        batchId: batch.batchId,
+        batchCode: batch.batchCode,
+        produceName: batch.produceName,
+        quantityCrates: batch.quantityCrates,
+        roomId: batch.roomId,
+        arrivalDate: batch.arrivalDate,
+        initialExpiryDate: batch.initialExpiryDate,
+        effectiveExpiryDate: batch.effectiveExpiryDate.subtract(
+          Duration(hours: deltaHours),
+        ),
+        stressPenaltyHours: batch.stressPenaltyHours + deltaHours,
+        isStressed: true,
+        savedFromBreach: batch.savedFromBreach,
+        dispatchStatus: batch.dispatchStatus,
+        dispatchedBy: batch.dispatchedBy,
+        dispatchedAt: batch.dispatchedAt,
+      );
+
+      await _repo.updateBatch(updated);
+      updatedList.add(updated);
+    }
+
+    _appliedPenaltyBlocks[roomId] = newBlocks;
+    _activeBatches = updatedList;
+    notifyListeners();
+  }
+
+  /// Resets the applied BR-03 penalty-block counter for [roomId] when an
+  /// incident auto-resolves so a future breach starts fresh.
+  void resetRoomBreachCounter(String roomId) {
+    _appliedPenaltyBlocks.remove(roomId);
+  }
+
   @override
   void dispose() {
     _activeSub?.cancel();
