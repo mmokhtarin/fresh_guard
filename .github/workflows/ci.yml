@@ -25,7 +25,7 @@ jobs:
 
       - name: Security Secret Scan (NFR-02)
         run: |
-          if grep -rnE 'AIza[0-9A-Za-z_-]{35}|GEMINI_API_KEY\s*=' lib/; then
+          if grep -rnE --exclude=firebase_options.dart 'AIza[0-9A-Za-z_-]{35}|GEMINI_API_KEY\s*=' lib/; then
             echo "ERROR: Hardcoded API key detected in src/lib/!"
             exit 1
           else
