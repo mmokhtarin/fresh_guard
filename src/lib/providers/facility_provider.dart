@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/errors/app_exceptions.dart';
 import '../models/cold_room.dart';
 import '../repositories/room_repository.dart';
@@ -30,7 +32,9 @@ class FacilityProvider extends ChangeNotifier {
         if (_selectedRoom == null && roomList.isNotEmpty) {
           _selectedRoom = roomList.first;
         } else if (_selectedRoom != null) {
-          final match = roomList.where((r) => r.roomId == _selectedRoom!.roomId);
+          final match = roomList.where(
+            (r) => r.roomId == _selectedRoom!.roomId,
+          );
           if (match.isNotEmpty) {
             _selectedRoom = match.first;
           }

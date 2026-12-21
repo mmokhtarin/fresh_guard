@@ -26,16 +26,20 @@ class TelemetryReading {
     return TelemetryReading(
       readingId: id,
       roomId: json['roomId'] as String? ?? '',
-      temperatureCelsius: (json['temperatureCelsius'] as num?)?.toDouble() ??
+      temperatureCelsius:
+          (json['temperatureCelsius'] as num?)?.toDouble() ??
           (json['temperature_celsius'] as num?)?.toDouble(),
-      humidityRh: (json['humidityRh'] as num?)?.toDouble() ??
+      humidityRh:
+          (json['humidityRh'] as num?)?.toDouble() ??
           (json['humidity_rh'] as num?)?.toDouble(),
-      ethylenePpm: (json['ethylenePpm'] as num?)?.toDouble() ??
+      ethylenePpm:
+          (json['ethylenePpm'] as num?)?.toDouble() ??
           (json['ethylene_ppm'] as num?)?.toDouble(),
-      ammoniaPpm: (json['ammoniaPpm'] as num?)?.toDouble() ??
+      ammoniaPpm:
+          (json['ammoniaPpm'] as num?)?.toDouble() ??
           (json['ammonia_ppm'] as num?)?.toDouble(),
-      compressorDutyCyclePct:
-          (json['compressorDutyCyclePct'] as num?)?.toDouble(),
+      compressorDutyCyclePct: (json['compressorDutyCyclePct'] as num?)
+          ?.toDouble(),
       isSimulated: json['isSimulated'] as bool? ?? false,
       timestamp: _parseDate(json['timestamp']),
     );

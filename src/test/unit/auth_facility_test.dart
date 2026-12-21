@@ -36,37 +36,48 @@ void main() {
   });
 
   group('FR-01 AuthProvider Tests', () {
-    test('TC-01: Valid Operator login succeeds and restricts threshold edits',
-        () async {
-      final operatorUser = AppUser(
-        userId: 'u-op',
-        fullName: 'Floor Operator',
-        email: 'operator@freshguard.com',
-        role: 'operator',
-        createdAt: DateTime(2026, 10, 1),
-      );
-      when(() => mockAuthRepo.signIn('operator@freshguard.com', 'FreshGuard123!'))
-          .thenAnswer((_) async => operatorUser);
+    test(
+      'TC-01: Valid Operator login succeeds and restricts threshold edits',
+      () async {
+        final operatorUser = AppUser(
+          userId: 'u-op',
+          fullName: 'Floor Operator',
+          email: 'operator@freshguard.com',
+          role: 'operator',
+          createdAt: DateTime(2026, 10, 1),
+        );
+        when(
+          () =>
+              mockAuthRepo.signIn('operator@freshguard.com', 'FreshGuard123!'),
+        ).thenAnswer((_) async => operatorUser);
 
-      final result =
-          await authProvider.login('operator@freshguard.com', 'FreshGuard123!');
+        final result = await authProvider.login(
+          'operator@freshguard.com',
+          'FreshGuard123!',
+        );
 
-      expect(result, isTrue);
-      expect(authProvider.currentUser?.role, 'operator');
-      expect(authProvider.canEditThresholds, isFalse);
-    });
+        expect(result, isTrue);
+        expect(authProvider.currentUser?.role, 'operator');
+        expect(authProvider.canEditThresholds, isFalse);
+      },
+    );
 
-    test('TC-02: Wrong password rejects login and sets error message', () async {
-      when(() => mockAuthRepo.signIn('operator@freshguard.com', 'wrong'))
-          .thenThrow(const AuthException('Invalid email or password.'));
+    test(
+      'TC-02: Wrong password rejects login and sets error message',
+      () async {
+        when(() => mockAuthRepo.signIn('operator@freshguard.com', 'wrong'))
+            .thenThrow(const AuthException('Invalid email or password.'));
 
-      final result =
-          await authProvider.login('operator@freshguard.com', 'wrong');
+        final result = await authProvider.login(
+          'operator@freshguard.com',
+          'wrong',
+        );
 
-      expect(result, isFalse);
-      expect(authProvider.errorMessage, 'Invalid email or password.');
-      expect(authProvider.currentUser, isNull);
-    });
+        expect(result, isFalse);
+        expect(authProvider.errorMessage, 'Invalid email or password.');
+        expect(authProvider.currentUser, isNull);
+      },
+    );
 
     test('BR-01: Facility Manager login enables threshold editing', () async {
       final managerUser = AppUser(
@@ -76,11 +87,14 @@ void main() {
         role: 'manager',
         createdAt: DateTime(2026, 10, 1),
       );
-      when(() => mockAuthRepo.signIn('manager@freshguard.com', 'FreshGuard123!'))
-          .thenAnswer((_) async => managerUser);
+      when(
+        () => mockAuthRepo.signIn('manager@freshguard.com', 'FreshGuard123!'),
+      ).thenAnswer((_) async => managerUser);
 
-      final result =
-          await authProvider.login('manager@freshguard.com', 'FreshGuard123!');
+      final result = await authProvider.login(
+        'manager@freshguard.com',
+        'FreshGuard123!',
+      );
 
       expect(result, isTrue);
       expect(authProvider.canEditThresholds, isTrue);
@@ -102,42 +116,46 @@ void main() {
       verify(() => mockRoomRepo.saveRoom(room)).called(1);
     });
 
-    test('TC-04: Blank room name blocks submission with validation warning',
-        () async {
-      const room = ColdRoom(
-        roomId: '',
-        roomName: '   ',
-        targetStorageType: 'Vegetables',
-      );
-      final saved = await facilityProvider.saveRoom(room);
+    test(
+      'TC-04: Blank room name blocks submission with validation warning',
+      () async {
+        const room = ColdRoom(
+          roomId: '',
+          roomName: '   ',
+          targetStorageType: 'Vegetables',
+        );
+        final saved = await facilityProvider.saveRoom(room);
 
-      expect(saved, isFalse);
-      expect(facilityProvider.errorMessage, 'Required field');
-      verifyNever(() => mockRoomRepo.saveRoom(any()));
-    });
+        expect(saved, isFalse);
+        expect(facilityProvider.errorMessage, 'Required field');
+        verifyNever(() => mockRoomRepo.saveRoom(any()));
+      },
+    );
 
-    test('TC-05: Valid safety thresholds update Firestore immediately',
-        () async {
-      when(() => mockRoomRepo.updateThresholds('room-a', any()))
-          .thenAnswer((_) async {});
+    test(
+      'TC-05: Valid safety thresholds update Firestore immediately',
+      () async {
+        when(() => mockRoomRepo.updateThresholds('room-a', any()))
+            .thenAnswer((_) async {});
 
-      const room = ColdRoom(
-        roomId: 'room-a',
-        roomName: 'Chiller Room A',
-        targetStorageType: 'Leafy Greens',
-        minTempCelsius: 0.5,
-        maxTempCelsius: 4.0,
-        minHumidityRh: 85.0,
-        maxHumidityRh: 95.0,
-        maxEthylenePpm: 5.0,
-        maxAmmoniaPpm: 2.0,
-        expectedDutyCyclePct: 65.0,
-      );
-      final ok = await facilityProvider.validateAndUpdateThresholds(room);
+        const room = ColdRoom(
+          roomId: 'room-a',
+          roomName: 'Chiller Room A',
+          targetStorageType: 'Leafy Greens',
+          minTempCelsius: 0.5,
+          maxTempCelsius: 4.0,
+          minHumidityRh: 85.0,
+          maxHumidityRh: 95.0,
+          maxEthylenePpm: 5.0,
+          maxAmmoniaPpm: 2.0,
+          expectedDutyCyclePct: 65.0,
+        );
+        final ok = await facilityProvider.validateAndUpdateThresholds(room);
 
-      expect(ok, isTrue);
-      verify(() => mockRoomRepo.updateThresholds('room-a', any())).called(1);
-    });
+        expect(ok, isTrue);
+        verify(() => mockRoomRepo.updateThresholds('room-a', any())).called(1);
+      },
+    );
 
     test('TC-06: minTemp >= maxTemp rejects input with range error', () async {
       const invalidRoom = ColdRoom(
@@ -147,8 +165,9 @@ void main() {
         minTempCelsius: 8.0,
         maxTempCelsius: 2.0,
       );
-      final ok =
-          await facilityProvider.validateAndUpdateThresholds(invalidRoom);
+      final ok = await facilityProvider.validateAndUpdateThresholds(
+        invalidRoom,
+      );
 
       expect(ok, isFalse);
       expect(

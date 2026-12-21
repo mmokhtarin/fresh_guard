@@ -1,5 +1,6 @@
 // Requirements: FR-10, FR-11, FR-12, FR-SUS-01 | NFR-06 (mockable interface)
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/inventory_batch.dart';
 
 /// Abstract repository interface isolating batch persistence from business
@@ -36,10 +37,10 @@ class FirestoreBatchRepository implements IBatchRepository {
 
   /// Creates a [FirestoreBatchRepository], defaulting to [FirebaseFirestore.instance].
   FirestoreBatchRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   CollectionReference<Map<String, dynamic>> get _batchesRef =>
-    _firestore.collection(_collectionName);
+      _firestore.collection(_collectionName);
 
   @override
   Stream<List<InventoryBatch>> watchActiveBatches() {

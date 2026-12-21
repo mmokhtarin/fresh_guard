@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/errors/app_exceptions.dart';
 import '../models/app_user.dart';
 import '../repositories/auth_repository.dart';

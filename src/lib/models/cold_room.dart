@@ -35,21 +35,27 @@ class ColdRoom {
       roomId: id,
       roomName: json['roomName'] as String? ?? 'Unnamed Room',
       targetStorageType: json['targetStorageType'] as String? ?? 'General',
-      minTempCelsius: (json['minTempCelsius'] as num?)?.toDouble() ??
+      minTempCelsius:
+          (json['minTempCelsius'] as num?)?.toDouble() ??
           AppConstants.defaultMinTemp,
-      maxTempCelsius: (json['maxTempCelsius'] as num?)?.toDouble() ??
+      maxTempCelsius:
+          (json['maxTempCelsius'] as num?)?.toDouble() ??
           AppConstants.defaultMaxTemp,
-      minHumidityRh: (json['minHumidityRh'] as num?)?.toDouble() ??
+      minHumidityRh:
+          (json['minHumidityRh'] as num?)?.toDouble() ??
           AppConstants.defaultMinHumidity,
-      maxHumidityRh: (json['maxHumidityRh'] as num?)?.toDouble() ??
+      maxHumidityRh:
+          (json['maxHumidityRh'] as num?)?.toDouble() ??
           AppConstants.defaultMaxHumidity,
-      maxEthylenePpm: (json['maxEthylenePpm'] as num?)?.toDouble() ??
+      maxEthylenePpm:
+          (json['maxEthylenePpm'] as num?)?.toDouble() ??
           AppConstants.defaultMaxEthylenePpm,
-      maxAmmoniaPpm: (json['maxAmmoniaPpm'] as num?)?.toDouble() ??
+      maxAmmoniaPpm:
+          (json['maxAmmoniaPpm'] as num?)?.toDouble() ??
           AppConstants.defaultMaxAmmoniaPpm,
       expectedDutyCyclePct:
           (json['expectedDutyCyclePct'] as num?)?.toDouble() ??
-              AppConstants.defaultExpectedDutyCyclePct,
+          AppConstants.defaultExpectedDutyCyclePct,
       currentStatus: json['currentStatus'] as String? ?? 'Normal',
       updatedBy: json['updatedBy'] as String?,
     );
