@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'core/constants/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -11,12 +12,16 @@ import 'repositories/room_repository.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/room_setup_screen.dart';
+import 'providers/incident_provider.dart';
+import 'repositories/incident_repository.dart';
+import 'services/notification_service.dart';
+
+final NotificationService notificationService = NotificationService();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await notificationService.init();
   runApp(const FreshGuardApp());
 }
 
@@ -25,25 +30,30 @@ class FreshGuardApp extends StatelessWidget {
   final IAuthRepository? authRepository;
   final IRoomRepository? roomRepository;
 
-  const FreshGuardApp({
-    super.key,
-    this.authRepository,
-    this.roomRepository,
-  });
+  const FreshGuardApp({super.key, this.authRepository, this.roomRepository});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => AuthProvider(
-            authRepository ?? FirebaseAuthRepository(),
-          ),
+          create: (_) =>
+              AuthProvider(authRepository ?? FirebaseAuthRepository()),
         ),
         ChangeNotifierProvider(
-          create: (_) => FacilityProvider(
-            roomRepository ?? FirestoreRoomRepository(),
-          )..startListening(),
+          create: (_) =>
+              FacilityProvider(roomRepository ?? FirestoreRoomRepository())
+                ..startListening(),
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, IncidentProvider>(
+          create: (_) => IncidentProvider(
+            repository: FirestoreIncidentRepository(),
+            notificationService: notificationService,
+          ),
+          update: (_, auth, incidents) {
+            if (auth.currentUser != null) incidents!.startListening();
+            return incidents!;
+          },
         ),
       ],
       child: MaterialApp(

@@ -5,10 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/utils/incident_time_format.dart';
 import '../models/incident_log.dart';
 import '../providers/auth_provider.dart';
 import '../providers/incident_provider.dart';
 import '../widgets/breach_banner.dart';
+
+import 'package:flutter/foundation.dart';
+
+import '../models/cold_room.dart';
+import '../models/telemetry_reading.dart';
 
 /// UI-04: Breach Alerts & 12-Month Incident Audit Log (FR-07 to FR-09).
 ///
@@ -29,18 +35,16 @@ class AlertsLogScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Breach Alerts & Logs'),
-        actions: [
-          Consumer<IncidentProvider>(
-            builder: (context, provider, _) =>
-                _ActiveCount(count: provider.unresolvedCount),
+      body: Column(
+        children: [
+          const _Header(),
+          Expanded(
+            child: Consumer2<IncidentProvider, AuthProvider>(
+              builder: (context, incidents, auth, _) =>
+                  _buildBody(context, incidents, auth),
+            ),
           ),
         ],
-      ),
-      body: Consumer2<IncidentProvider, AuthProvider>(
-        builder: (context, incidents, auth, _) =>
-            _buildBody(context, incidents, auth),
       ),
     );
   }
@@ -109,13 +113,84 @@ class AlertsLogScreen extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 4),
-        Text(
-          'INCIDENT AUDIT HISTORY',
-          style: Theme.of(context).textTheme.labelLarge,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'INCIDENT AUDIT HISTORY',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primaryNavy,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Latest ${incidents.length} records',
+              style: const TextStyle(
+                color: AppTheme.secondaryText,
+                fontSize: 12,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         for (final incident in incidents) _IncidentTile(incident: incident),
       ],
+    );
+  }
+}
+
+/// Navy header with the screen title, the compliance subtitle and the
+/// "N ACTIVE" counter (same style as the FEFO screen header).
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: AppTheme.primaryNavy,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Breach Alerts & Logs',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Persistent 12-Month Compliance Audit',
+                    style: TextStyle(
+                      color: AppTheme.headerSubtitle,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+              Consumer<IncidentProvider>(
+                builder: (context, provider, _) =>
+                    _ActiveCount(count: provider.unresolvedCount),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -128,24 +203,21 @@ class _ActiveCount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasActive = count > 0;
-    return Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: Semantics(
-        label: '$count active incidents',
-        excludeSemantics: true,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: hasActive ? AppTheme.statusCriticalBadgeBg : Colors.white24,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            '$count ACTIVE',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: hasActive ? AppTheme.statusCritical : Colors.white,
-            ),
+    return Semantics(
+      label: '$count active incidents',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: hasActive ? AppTheme.statusCriticalBorder : Colors.white24,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          '$count ACTIVE',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
@@ -162,9 +234,9 @@ class _IncidentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return MergeSemantics(
       child: Card(
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: const EdgeInsets.only(bottom: 10),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -173,22 +245,37 @@ class _IncidentTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${incident.roomName}: ${incident.breachedParameter}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      '${formatIncidentTime(incident.startTime)} · '
+                      '${incident.displayCode}',
+                      style: const TextStyle(
+                        color: AppTheme.secondaryText,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   _StatusChip(status: incident.status),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
-                '${formatIncidentTime(incident.startTime)} · '
-                'Duration: ${incident.durationMinutes} min',
+                incident.title,
+                style: const TextStyle(
+                  color: AppTheme.primaryNavy,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              Text(
-                _auditLine(incident),
-                style: const TextStyle(color: AppTheme.secondaryText),
+              const SizedBox(height: 4),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 2,
+                children: [
+                  Text(_leftLine(incident), style: _detailStyle),
+                  Text(_rightLine(incident), style: _detailStyle),
+                ],
               ),
             ],
           ),
@@ -197,18 +284,41 @@ class _IncidentTile extends StatelessWidget {
     );
   }
 
-  static String _auditLine(IncidentLog incident) {
+  static const TextStyle _detailStyle = TextStyle(
+    color: AppTheme.secondaryText,
+    fontSize: 12.5,
+  );
+
+  /// Open incidents show the duration and the BR-03 FEFO penalty so far; closed
+  /// ones show the peak value.
+  static String _leftLine(IncidentLog incident) {
+    if (incident.isOpen) {
+      final penalty = incident.penaltyHours;
+      final suffix = penalty > 0 ? ' (-${penalty}h FEFO penalty)' : '';
+      return 'Duration: ${incident.durationMinutes} min$suffix';
+    }
+    final peak = '${incident.peakValue.toStringAsFixed(1)} ${incident.unit}';
+    return 'Peak: ${peak.trim()} · ${incident.durationMinutes} min';
+  }
+
+  static String _rightLine(IncidentLog incident) {
     if (incident.status == IncidentStatus.acknowledged) {
-      return 'Acknowledged by ${incident.acknowledgedBy ?? 'unknown'}'
-          ' · ${formatIncidentTime(incident.acknowledgedAt)}';
+      return 'By: ${_shortUser(incident.acknowledgedBy)} '
+          '${formatClock(incident.acknowledgedAt)}';
     }
     if (incident.isResolved) {
-      final when = formatIncidentTime(incident.resolvedAt);
+      final when = formatClock(incident.resolvedAt);
       return incident.acknowledgedBy == null
-          ? 'Auto-resolved (returned to normal) · $when'
-          : 'Resolved · $when';
+          ? 'Auto-Resolved $when'
+          : 'Resolved $when';
     }
-    return 'Awaiting acknowledgement';
+    return 'Pending staff';
+  }
+
+  /// Firebase user ids are long; show the first eight characters.
+  static String _shortUser(String? userId) {
+    if (userId == null || userId.isEmpty) return 'unknown';
+    return userId.length <= 8 ? userId : userId.substring(0, 8);
   }
 }
 
@@ -247,33 +357,4 @@ class _StatusChip extends StatelessWidget {
       ),
     );
   }
-}
-
-const List<String> _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/// `Today, 06:05`, `Yesterday, 18:15` or `22 Oct, 06:19` (24-hour clock).
-String formatIncidentTime(DateTime? time, {DateTime? now}) {
-  if (time == null) return '--';
-  final reference = now ?? DateTime.now();
-  final today = DateTime(reference.year, reference.month, reference.day);
-  final day = DateTime(time.year, time.month, time.day);
-  final hh = time.hour.toString().padLeft(2, '0');
-  final mm = time.minute.toString().padLeft(2, '0');
-  final difference = today.difference(day).inDays;
-  if (difference == 0) return 'Today, $hh:$mm';
-  if (difference == 1) return 'Yesterday, $hh:$mm';
-  return '${time.day} ${_months[time.month - 1]}, $hh:$mm';
 }

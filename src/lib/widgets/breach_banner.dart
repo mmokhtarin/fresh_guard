@@ -2,19 +2,26 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/utils/incident_time_format.dart';
 import '../models/incident_log.dart';
 
-/// High-contrast red banner for an unacknowledged breach (FR-08).
+/// Red banner for an unacknowledged breach on UI-04 (FR-08), laid out like the
+/// Hi-Fi design: `CRITICAL BREACH · #INC-008` with the start time, the room
+/// and breached sensors, the readings against their limits, and two quick
+/// actions.
 ///
-/// Shows the room, breached parameter and peak value with two quick actions:
-/// "Run AI Diagnosis" (opens UI-05) and "Acknowledge" (FR-09). Passing a null
-/// [onAcknowledge] renders the button disabled, which is what the read-only
-/// Auditor role sees; a null [onRunAiDiagnosis] hides that button.
+/// "Run AI Diagnosis" opens UI-05 and is hidden when [onRunAiDiagnosis] is
+/// null. "Acknowledge" is shown disabled when [onAcknowledge] is null, which is
+/// what the read-only Auditor role sees.
 ///
 /// Accessibility (NFR-SUS-02): contrast above 4.5:1, 48 dp minimum touch
-/// targets, buttons wrap instead of clipping at 200% text scale and the
-/// banner is announced to screen readers as a live region.
+/// targets, buttons wrap instead of clipping at 200% text scale and the banner
+/// is announced to screen readers as a live region.
 class BreachBanner extends StatelessWidget {
+  final IncidentLog incident;
+  final VoidCallback? onAcknowledge;
+  final VoidCallback? onRunAiDiagnosis;
+
   const BreachBanner({
     super.key,
     required this.incident,
@@ -22,13 +29,6 @@ class BreachBanner extends StatelessWidget {
     this.onRunAiDiagnosis,
   });
 
-  final IncidentLog incident;
-  final VoidCallback? onAcknowledge;
-  final VoidCallback? onRunAiDiagnosis;
-
-  static const Color _background = AppTheme.statusCriticalBg;
-  static const Color _accent = AppTheme.statusCriticalBorder;
-  static const Color _text = AppTheme.statusCritical;
   static const Size _minimumButtonSize = Size(48, 48);
 
   @override
@@ -39,8 +39,8 @@ class BreachBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _background,
-          border: Border.all(color: _accent, width: 1.5),
+          color: AppTheme.statusCriticalBg,
+          border: Border.all(color: AppTheme.statusCriticalBorder, width: 1.5),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -49,29 +49,64 @@ class BreachBanner extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  color: _accent,
-                  semanticLabel: 'Critical breach',
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppTheme.statusCritical,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.white,
+                    size: 22,
+                    semanticLabel: 'Critical breach',
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            'CRITICAL BREACH · ${incident.displayCode}',
+                            style: const TextStyle(
+                              color: AppTheme.statusCritical,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          Text(
+                            formatClock(incident.startTime),
+                            style: const TextStyle(
+                              color: AppTheme.statusCritical,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
                       Text(
-                        incident.headline,
+                        incident.title,
                         style: const TextStyle(
-                          color: _text,
-                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primaryNavy,
                           fontSize: 16,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Breached: ${incident.breachedParameter} · '
-                        'Duration: ${incident.durationMinutes} min',
-                        style: const TextStyle(color: _text),
+                        incident.detailLine,
+                        style: const TextStyle(
+                          color: AppTheme.secondaryText,
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                   ),
@@ -84,20 +119,23 @@ class BreachBanner extends StatelessWidget {
               runSpacing: 8,
               children: [
                 if (onRunAiDiagnosis != null)
-                  FilledButton(
+                  FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.statusCritical,
+                      backgroundColor: AppTheme.primaryNavy,
                       foregroundColor: Colors.white,
                       minimumSize: _minimumButtonSize,
                     ),
                     onPressed: onRunAiDiagnosis,
-                    child: const Text('Run AI Diagnosis'),
+                    icon: const Icon(Icons.auto_awesome, size: 18),
+                    label: const Text('Run AI Diagnosis'),
                   ),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.statusCritical,
                     minimumSize: _minimumButtonSize,
-                    side: const BorderSide(color: _accent),
+                    side: const BorderSide(
+                      color: AppTheme.statusCriticalBorder,
+                    ),
                   ),
                   onPressed: onAcknowledge,
                   child: const Text('Acknowledge'),

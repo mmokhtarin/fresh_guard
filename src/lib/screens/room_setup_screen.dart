@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../core/theme/app_theme.dart';
 import '../models/cold_room.dart';
 import '../providers/auth_provider.dart';
@@ -72,8 +73,9 @@ class _RoomSetupScreenState extends State<RoomSetupScreen> {
                   TextField(
                     key: const Key('new_room_produce_field'),
                     controller: produceCtrl,
-                    decoration:
-                        const InputDecoration(labelText: 'Target Produce Type'),
+                    decoration: const InputDecoration(
+                      labelText: 'Target Produce Type',
+                    ),
                   ),
                   if (dialogError != null) ...[
                     const SizedBox(height: 8),
@@ -251,8 +253,9 @@ class _RoomSetupScreenState extends State<RoomSetupScreen> {
                         .toList(),
                     onChanged: (roomId) {
                       if (roomId == null) return;
-                      final chosen = facility.rooms
-                          .firstWhere((r) => r.roomId == roomId);
+                      final chosen = facility.rooms.firstWhere(
+                        (r) => r.roomId == roomId,
+                      );
                       _loadedRoomId = null;
                       facility.selectRoom(chosen);
                     },

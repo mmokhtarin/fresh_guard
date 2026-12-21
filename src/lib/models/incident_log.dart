@@ -1,4 +1,6 @@
-// Requirements: FR-07, FR-08, FR-09 | Business Rule: BR-01
+// Requirements: FR-07, FR-08, FR-09 | Business Rules: BR-01, BR-03
+import '../core/constants/app_constants.dart';
+
 /// Allowed values of `IncidentLog.status` (Firestore `incidents.status`).
 class IncidentStatus {
   IncidentStatus._();
@@ -14,6 +16,14 @@ String unitForParameter(String parameter) => switch (parameter) {
   'Humidity' => '%RH',
   'Ethylene' || 'Ammonia' => 'ppm',
   _ => '',
+};
+
+/// Short label used on UI-04: `Temp`, `C2H4`, `NH3` or `Humidity`.
+String shortParameterName(String parameter) => switch (parameter) {
+  'Temperature' => 'Temp',
+  'Ethylene' => 'C2H4',
+  'Ammonia' => 'NH3',
+  _ => parameter,
 };
 
 /// One-line alert text shared by the red banner and the OS notification
@@ -49,10 +59,31 @@ class BreachedParameter {
 
   String get unit => unitForParameter(name);
 
+  String get shortName => shortParameterName(name);
+
+  String get _unitSuffix => switch (unit) {
+    '°C' || '%RH' => unit,
+    '' => '',
+    _ => ' $unit',
+  };
+
+  /// `6.8°C` or `12.4 ppm`.
+  String get valueText => '${value.toStringAsFixed(1)}$_unitSuffix';
+
+  /// `Temp 6.8°C (Max 4.0°C)` as shown on the UI-04 banner.
+  String get summary {
+    final bound = isUpperLimit ? 'Max' : 'Min';
+    return '$shortName $valueText ($bound ${limit.toStringAsFixed(1)}$_unitSuffix)';
+  }
+
   /// How far [candidate] lies beyond the crossed limit (positive = worse).
   double excessFor(double candidate) =>
       isUpperLimit ? candidate - limit : limit - candidate;
 }
+
+/// `Temp 6.8°C (Max 4.0°C) · C2H4 12.4 ppm (Max 5.0 ppm)`.
+String summarizeBreaches(List<BreachedParameter> breaches) =>
+    breaches.map((breach) => breach.summary).join(' · ');
 
 /// Represents a threshold breach incident audit record (Firestore `incidents` collection).
 class IncidentLog {
@@ -68,6 +99,10 @@ class IncidentLog {
 
   /// Worst value of the primary parameter seen during the breach.
   final double peakValue;
+
+  /// Every breached sensor with its limit, for the UI-04 banner
+  /// (`Temp 6.8°C (Max 4.0°C) · C2H4 12.4 ppm (Max 5.0 ppm)`).
+  final String? breachSummary;
   final int durationMinutes;
   final String status; // 'Open', 'Acknowledged' or 'Resolved'
   final String? acknowledgedBy;
@@ -87,6 +122,7 @@ class IncidentLog {
     this.roomName = '',
     required this.breachedParameter,
     required this.peakValue,
+    this.breachSummary,
     this.durationMinutes = 0,
     this.status = IncidentStatus.open,
     this.acknowledgedBy,
@@ -107,6 +143,7 @@ class IncidentLog {
       roomName: json['roomName'] as String? ?? '',
       breachedParameter: json['breachedParameter'] as String? ?? '',
       peakValue: _asNumber(json['peakValue'])?.toDouble() ?? 0.0,
+      breachSummary: json['breachSummary'] as String?,
       durationMinutes: _asNumber(json['durationMinutes'])?.toInt() ?? 0,
       status: json['status'] as String? ?? IncidentStatus.open,
       acknowledgedBy: json['acknowledgedBy'] as String?,
@@ -129,6 +166,7 @@ class IncidentLog {
       'roomName': roomName,
       'breachedParameter': breachedParameter,
       'peakValue': peakValue,
+      'breachSummary': breachSummary,
       'durationMinutes': durationMinutes,
       'status': status,
       'acknowledgedBy': acknowledgedBy,
@@ -151,6 +189,38 @@ class IncidentLog {
   String get headline =>
       breachHeadline(roomName, primaryParameter, peakValue, unit);
 
+  /// Short code for the UI, for example `#INC-8F3K`. Firestore ids are random,
+  /// so the last four characters of the id are used.
+  String get displayCode {
+    final id = incidentId.toUpperCase();
+    if (id.startsWith('INC-')) return '#$id';
+    final tail = id.length <= 4 ? id : id.substring(id.length - 4);
+    return '#INC-$tail';
+  }
+
+  /// `Room A: Temp & C2H4 Breach`.
+  String get title {
+    final names = breachedParameter
+        .split(', ')
+        .map(shortParameterName)
+        .join(' & ');
+    return '$roomName: $names Breach';
+  }
+
+  /// The detail line under [title]; falls back to the peak value for incidents
+  /// saved before [breachSummary] existed.
+  String get detailLine =>
+      breachSummary ??
+      '${shortParameterName(primaryParameter)} '
+              '${peakValue.toStringAsFixed(1)} $unit'
+          .trim();
+
+  /// Hours that BR-03 deducts from the stock in this room so far
+  /// (6 h per full 15 minutes of breach).
+  int get penaltyHours =>
+      AppConstants.breachPenaltyHours *
+      (durationMinutes ~/ AppConstants.breachPenaltyIntervalMinutes);
+
   bool get isOpen => status == IncidentStatus.open;
 
   bool get isResolved => status == IncidentStatus.resolved;
@@ -159,6 +229,7 @@ class IncidentLog {
   IncidentLog copyWith({
     String? breachedParameter,
     double? peakValue,
+    String? breachSummary,
     int? durationMinutes,
     String? status,
     String? acknowledgedBy,
@@ -171,6 +242,7 @@ class IncidentLog {
       roomName: roomName,
       breachedParameter: breachedParameter ?? this.breachedParameter,
       peakValue: peakValue ?? this.peakValue,
+      breachSummary: breachSummary ?? this.breachSummary,
       durationMinutes: durationMinutes ?? this.durationMinutes,
       status: status ?? this.status,
       acknowledgedBy: acknowledgedBy ?? this.acknowledgedBy,

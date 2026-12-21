@@ -24,8 +24,9 @@ void main() {
     mockRoomRepo = MockRoomRepository();
   });
 
-  testWidgets('UI-01 renders Facility Sign In and validates empty email',
-      (WidgetTester tester) async {
+  testWidgets('UI-01 renders Facility Sign In and validates empty email', (
+    WidgetTester tester,
+  ) async {
     final authProvider = AuthProvider(mockAuthRepo);
 
     await tester.pumpWidget(
@@ -42,8 +43,9 @@ void main() {
     expect(find.byKey(const Key('login_error_text')), findsOneWidget);
   });
 
-  testWidgets('UI-02 hides edit buttons for Warehouse Operator (BR-01)',
-      (WidgetTester tester) async {
+  testWidgets('UI-02 hides edit buttons for Warehouse Operator (BR-01)', (
+    WidgetTester tester,
+  ) async {
     final operatorUser = AppUser(
       userId: 'u-op',
       fullName: 'Operator',
@@ -83,43 +85,45 @@ void main() {
     expect(find.textContaining('View-only mode'), findsOneWidget);
   });
 
-  testWidgets('UI-02 shows New Room and Update Thresholds for Facility Manager',
-      (WidgetTester tester) async {
-    final managerUser = AppUser(
-      userId: 'u-mgr',
-      fullName: 'Manager',
-      email: 'manager@freshguard.com',
-      role: 'manager',
-      createdAt: DateTime(2026, 10, 1),
-    );
-    when(() => mockAuthRepo.signIn(any(), any()))
-        .thenAnswer((_) async => managerUser);
-    when(() => mockRoomRepo.watchRooms()).thenAnswer(
-      (_) => Stream.value(const [
-        ColdRoom(
-          roomId: 'room-a',
-          roomName: 'Chiller Room A',
-          targetStorageType: 'Leafy Greens',
+  testWidgets(
+    'UI-02 shows New Room and Update Thresholds for Facility Manager',
+    (WidgetTester tester) async {
+      final managerUser = AppUser(
+        userId: 'u-mgr',
+        fullName: 'Manager',
+        email: 'manager@freshguard.com',
+        role: 'manager',
+        createdAt: DateTime(2026, 10, 1),
+      );
+      when(() => mockAuthRepo.signIn(any(), any()))
+          .thenAnswer((_) async => managerUser);
+      when(() => mockRoomRepo.watchRooms()).thenAnswer(
+        (_) => Stream.value(const [
+          ColdRoom(
+            roomId: 'room-a',
+            roomName: 'Chiller Room A',
+            targetStorageType: 'Leafy Greens',
+          ),
+        ]),
+      );
+
+      final authProvider = AuthProvider(mockAuthRepo);
+      await authProvider.login('manager@freshguard.com', 'FreshGuard123!');
+      final facilityProvider = FacilityProvider(mockRoomRepo)..startListening();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: authProvider),
+            ChangeNotifierProvider.value(value: facilityProvider),
+          ],
+          child: const MaterialApp(home: RoomSetupScreen()),
         ),
-      ]),
-    );
+      );
+      await tester.pumpAndSettle();
 
-    final authProvider = AuthProvider(mockAuthRepo);
-    await authProvider.login('manager@freshguard.com', 'FreshGuard123!');
-    final facilityProvider = FacilityProvider(mockRoomRepo)..startListening();
-
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider.value(value: authProvider),
-          ChangeNotifierProvider.value(value: facilityProvider),
-        ],
-        child: const MaterialApp(home: RoomSetupScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('add_room_button')), findsOneWidget);
-    expect(find.byKey(const Key('update_thresholds_button')), findsOneWidget);
-  });
+      expect(find.byKey(const Key('add_room_button')), findsOneWidget);
+      expect(find.byKey(const Key('update_thresholds_button')), findsOneWidget);
+    },
+  );
 }

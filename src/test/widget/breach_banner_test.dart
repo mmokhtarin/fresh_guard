@@ -7,9 +7,8 @@ import '../helpers/incident_fakes.dart';
 Widget wrap(Widget child, {double textScale = 1.0}) {
   return MaterialApp(
     builder: (context, app) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(textScale)),
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
       child: app!,
     ),
     home: Scaffold(body: SingleChildScrollView(child: child)),
@@ -17,14 +16,28 @@ Widget wrap(Widget child, {double textScale = 1.0}) {
 }
 
 void main() {
-  testWidgets('TC-15: banner shows CRITICAL: Room A Ethylene 12.4 ppm', (tester) async {
-    final incident = makeIncident(parameter: 'Ethylene', peak: 12.4);
+  testWidgets('TC-15: banner shows the breach code, room, readings and time', (
+    tester,
+  ) async {
+    final incident = makeIncident(
+      parameter: 'Temperature, Ethylene',
+      peak: 6.8,
+      summary: 'Temp 6.8°C (Max 4.0°C) · C2H4 12.4 ppm (Max 5.0 ppm)',
+    );
     await tester.pumpWidget(wrap(BreachBanner(incident: incident)));
 
-    expect(find.text('CRITICAL: Room A Ethylene 12.4 ppm'), findsOneWidget);
+    expect(find.text('CRITICAL BREACH · #INC-1'), findsOneWidget);
+    expect(find.text('Room A: Temp & C2H4 Breach'), findsOneWidget);
+    expect(
+      find.text('Temp 6.8°C (Max 4.0°C) · C2H4 12.4 ppm (Max 5.0 ppm)'),
+      findsOneWidget,
+    );
+    expect(find.text('06:00 AM'), findsOneWidget);
   });
 
-  testWidgets('TC-16: tapping Run AI Diagnosis opens the diagnosis callback', (tester) async {
+  testWidgets('TC-16: tapping Run AI Diagnosis opens the diagnosis callback', (
+    tester,
+  ) async {
     var opened = 0;
     await tester.pumpWidget(
       wrap(
@@ -46,11 +59,16 @@ void main() {
     var acknowledged = 0;
     await tester.pumpWidget(
       wrap(
-        BreachBanner(incident: makeIncident(), onAcknowledge: () => acknowledged++),
+        BreachBanner(
+          incident: makeIncident(),
+          onAcknowledge: () => acknowledged++,
+        ),
       ),
     );
 
-    final size = tester.getSize(find.widgetWithText(OutlinedButton, 'Acknowledge'));
+    final size = tester.getSize(
+      find.widgetWithText(OutlinedButton, 'Acknowledge'),
+    );
     expect(size.height, greaterThanOrEqualTo(48));
     expect(size.width, greaterThanOrEqualTo(48));
 

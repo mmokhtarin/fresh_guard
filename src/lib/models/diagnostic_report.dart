@@ -28,7 +28,8 @@ class DiagnosticReport {
       correctiveSteps: steps is List
           ? steps.map((e) => e.toString()).toList()
           : const ['Inspect cold room gauges physically.'],
-      fefoRecommendation: json['fefoRecommendation'] as String? ??
+      fefoRecommendation:
+          json['fefoRecommendation'] as String? ??
           'Review active FEFO queue for stressed batches.',
       isFromFallback: isFromFallback,
       isCached: isCached,

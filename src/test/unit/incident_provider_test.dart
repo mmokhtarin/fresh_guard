@@ -55,60 +55,65 @@ void main() {
   });
 
   group('TC-13 to TC-15: breach detection and alert dispatch', () {
-    test(
-      'TC-13: maxTemp 4.0 C and a 6.5 C reading flags a Critical breach in under 1.5 s',
-      () async {
-        final stopwatch = Stopwatch()..start();
-        await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
-        stopwatch.stop();
-        await settle();
+    test('TC-13: maxTemp 4.0 C and a 6.5 C reading flags a Critical breach in under 1.5 s', () async {
+      final stopwatch = Stopwatch()..start();
+      await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
+      stopwatch.stop();
+      await settle();
 
-        expect(stopwatch.elapsedMilliseconds, lessThan(1500));
-        expect(repo.createCalls, 1);
-        final incident = repo.store.single;
-        expect(incident.status, IncidentStatus.open);
-        expect(incident.breachedParameter, 'Temperature');
-        expect(incident.peakValue, 6.5);
-        expect(provider.activeCriticalAlert?.incidentId, incident.incidentId);
-        expect(provider.openCount, 1);
-      },
-    );
+      expect(stopwatch.elapsedMilliseconds, lessThan(1500));
+      expect(repo.createCalls, 1);
+      final incident = repo.store.single;
+      expect(incident.status, IncidentStatus.open);
+      expect(incident.breachedParameter, 'Temperature');
+      expect(incident.peakValue, 6.5);
+      expect(provider.activeCriticalAlert?.incidentId, incident.incidentId);
+      expect(provider.openCount, 1);
+    });
 
-    test(
-      'TC-14: a second reading of 6.6 C updates the open incident, no duplicate log',
-      () async {
-        await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
-        await provider.evaluateBreach(
-          makeReading(temp: 6.6, at: t0.add(const Duration(seconds: 10))),
-          roomA,
-        );
+    test('TC-14: a second reading of 6.6 C updates the open incident, no duplicate log', () async {
+      await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
+      await provider.evaluateBreach(
+        makeReading(temp: 6.6, at: t0.add(const Duration(seconds: 10))),
+        roomA,
+      );
 
-        expect(repo.createCalls, 1);
-        expect(repo.updateCalls, 1);
-        expect(repo.store, hasLength(1));
-        expect(repo.store.single.peakValue, 6.6);
-        expect(notifier.shown, hasLength(1));
-      },
-    );
+      expect(repo.createCalls, 1);
+      expect(repo.updateCalls, 1);
+      expect(repo.store, hasLength(1));
+      expect(repo.store.single.peakValue, 6.6);
+      expect(notifier.shown, hasLength(1));
+    });
 
-    test(
-      'TC-15: ethylene 12.4 ppm raises one push alert with the CRITICAL headline',
-      () async {
-        await provider.evaluateBreach(makeReading(ethylene: 12.4), roomA);
-        await settle();
+    test('TC-15: ethylene 12.4 ppm raises one push alert with the CRITICAL headline', () async {
+      await provider.evaluateBreach(makeReading(ethylene: 12.4), roomA);
+      await settle();
 
-        expect(notifier.shown, hasLength(1));
-        final alert = notifier.shown.single;
-        expect(alert.roomName, 'Room A');
-        expect(alert.parameter, 'Ethylene');
-        expect(alert.value, 12.4);
-        expect(alert.unit, 'ppm');
-        expect(
-          provider.activeCriticalAlert?.headline,
-          'CRITICAL: Room A Ethylene 12.4 ppm',
-        );
-      },
-    );
+      expect(notifier.shown, hasLength(1));
+      final alert = notifier.shown.single;
+      expect(alert.roomName, 'Room A');
+      expect(alert.parameter, 'Ethylene');
+      expect(alert.value, 12.4);
+      expect(alert.unit, 'ppm');
+      expect(
+        provider.activeCriticalAlert?.headline,
+        'CRITICAL: Room A Ethylene 12.4 ppm',
+      );
+    });
+
+    test('the incident stores every breached sensor with its limit', () async {
+      await provider.evaluateBreach(
+        makeReading(temp: 6.8, ethylene: 12.4),
+        roomA,
+      );
+
+      final incident = repo.store.single;
+      expect(incident.breachedParameter, 'Temperature, Ethylene');
+      expect(
+        incident.breachSummary,
+        'Temp 6.8°C (Max 4.0°C) · C2H4 12.4 ppm (Max 5.0 ppm)',
+      );
+    });
 
     test('FR-08 exception: the incident is still created when OS notifications fail', () async {
       notifier.shouldFail = true;
@@ -124,34 +129,43 @@ void main() {
   });
 
   group('Dedup: no duplicate incidents or alerts (FR-07 step 3)', () {
-    test('Dedup-01: two readings in quick succession create only one incident', () async {
-      repo.createDelay = const Duration(milliseconds: 20);
-      final first = provider.evaluateBreach(makeReading(temp: 6.5), roomA);
-      final second = provider.evaluateBreach(
-        makeReading(temp: 6.7, at: t0.add(const Duration(seconds: 1))),
-        roomA,
-      );
-      await Future.wait([first, second]);
+    test(
+      'Dedup-01: two readings in quick succession create only one incident',
+      () async {
+        repo.createDelay = const Duration(milliseconds: 20);
+        final first = provider.evaluateBreach(makeReading(temp: 6.5), roomA);
+        final second = provider.evaluateBreach(
+          makeReading(temp: 6.7, at: t0.add(const Duration(seconds: 1))),
+          roomA,
+        );
+        await Future.wait([first, second]);
 
-      expect(repo.createCalls, 1);
-      expect(repo.store, hasLength(1));
-      expect(repo.store.single.peakValue, 6.7);
-      expect(notifier.shown, hasLength(1));
-    });
+        expect(repo.createCalls, 1);
+        expect(repo.store, hasLength(1));
+        expect(repo.store.single.peakValue, 6.7);
+        expect(notifier.shown, hasLength(1));
+      },
+    );
 
-    test('Dedup-02: an acknowledged incident is not duplicated by new readings', () async {
-      await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
-      await settle();
-      await provider.acknowledgeIncident(repo.store.single.incidentId, 'op-1');
-      await provider.evaluateBreach(
-        makeReading(temp: 6.9, at: t0.add(const Duration(minutes: 2))),
-        roomA,
-      );
+    test(
+      'Dedup-02: an acknowledged incident is not duplicated by new readings',
+      () async {
+        await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
+        await settle();
+        await provider.acknowledgeIncident(
+          repo.store.single.incidentId,
+          'op-1',
+        );
+        await provider.evaluateBreach(
+          makeReading(temp: 6.9, at: t0.add(const Duration(minutes: 2))),
+          roomA,
+        );
 
-      expect(repo.createCalls, 1);
-      expect(repo.store.single.status, IncidentStatus.acknowledged);
-      expect(notifier.shown, hasLength(1));
-    });
+        expect(repo.createCalls, 1);
+        expect(repo.store.single.status, IncidentStatus.acknowledged);
+        expect(notifier.shown, hasLength(1));
+      },
+    );
 
     test('Dedup-03: different rooms get separate incidents', () async {
       await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
@@ -162,11 +176,14 @@ void main() {
       expect(repo.createCalls, 2);
     });
 
-    test('Dedup-04: an unchanged breached reading does not write again', () async {
-      await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
-      await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
-      expect(repo.updateCalls, 0);
-    });
+    test(
+      'Dedup-04: an unchanged breached reading does not write again',
+      () async {
+        await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
+        await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
+        expect(repo.updateCalls, 0);
+      },
+    );
 
     test('Dedup-05: the server is asked about a room only once', () async {
       await provider.evaluateBreach(makeReading(), roomA);
@@ -209,17 +226,20 @@ void main() {
   });
 
   group('FR-07 exception: auto-resolve when readings return to normal', () {
-    test('a normal reading resolves the incident and keeps the audit record', () async {
-      await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
-      final recovery = t0.add(const Duration(minutes: 20));
-      await provider.evaluateBreach(makeReading(at: recovery), roomA);
+    test(
+      'a normal reading resolves the incident and keeps the audit record',
+      () async {
+        await provider.evaluateBreach(makeReading(temp: 6.5), roomA);
+        final recovery = t0.add(const Duration(minutes: 20));
+        await provider.evaluateBreach(makeReading(at: recovery), roomA);
 
-      expect(repo.store, hasLength(1));
-      final incident = repo.store.single;
-      expect(incident.status, IncidentStatus.resolved);
-      expect(incident.resolvedAt, recovery);
-      expect(incident.durationMinutes, 20);
-    });
+        expect(repo.store, hasLength(1));
+        final incident = repo.store.single;
+        expect(incident.status, IncidentStatus.resolved);
+        expect(incident.resolvedAt, recovery);
+        expect(incident.durationMinutes, 20);
+      },
+    );
 
     test('a new breach after recovery opens a fresh incident', () async {
       await provider.evaluateBreach(makeReading(temp: 6.5), roomA);

@@ -11,6 +11,7 @@ import 'package:fresh_guard/providers/fefo_provider.dart';
 import 'package:fresh_guard/repositories/batch_repository.dart';
 
 class MockBatchRepository extends Mock implements IBatchRepository {}
+
 class FakeInventoryBatch extends Fake implements InventoryBatch {}
 
 InventoryBatch _makeBatch({
@@ -111,29 +112,32 @@ void main() {
     verify(() => mockRepo.addBatch(any())).called(1);
   });
 
-  test('TC-20: expiry yesterday is rejected with ValidationException', () async {
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final batch = _makeBatch(
-      id: 'b-bad',
-      code: '#B-999',
-      produce: 'Kale',
-      crates: 10,
-      roomId: 'room-a',
-      expiry: yesterday,
-    );
+  test(
+    'TC-20: expiry yesterday is rejected with ValidationException',
+    () async {
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      final batch = _makeBatch(
+        id: 'b-bad',
+        code: '#B-999',
+        produce: 'Kale',
+        crates: 10,
+        roomId: 'room-a',
+        expiry: yesterday,
+      );
 
-    await expectLater(
-      () => provider.registerBatch(batch),
-      throwsA(
-        isA<ValidationException>().having(
-          (e) => e.message,
-          'message',
-          'Expiration date must be in the future.',
+      await expectLater(
+        () => provider.registerBatch(batch),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.message,
+            'message',
+            'Expiration date must be in the future.',
+          ),
         ),
-      ),
-    );
-    verifyNever(() => mockRepo.addBatch(any()));
-  });
+      );
+      verifyNever(() => mockRepo.addBatch(any()));
+    },
+  );
 
   test('TC-21: 15-min breach in Room A reduces 48h batch to 42h and flags stressed', () async {
     final initialExpiry = DateTime.now().add(const Duration(hours: 48));
@@ -183,34 +187,37 @@ void main() {
     verifyNever(() => mockRepo.updateBatch(any()));
   });
 
-  test('TC-23: B-104 (50h reduced to 38h) ranks #1 ahead of B-101 (48h)', () async {
-    final now = DateTime.now();
-    final b101 = _makeBatch(
-      id: 'b-101',
-      code: '#B-101',
-      produce: 'Lettuce',
-      crates: 12,
-      roomId: 'room-b',
-      expiry: now.add(const Duration(hours: 48)),
-    );
-    final b104 = _makeBatch(
-      id: 'b-104',
-      code: '#B-104',
-      produce: 'Spinach',
-      crates: 20,
-      roomId: 'room-a',
-      expiry: now.add(const Duration(hours: 50)),
-    );
-    activeController.add([b101, b104]);
-    await Future<void>.delayed(Duration.zero);
+  test(
+    'TC-23: B-104 (50h reduced to 38h) ranks #1 ahead of B-101 (48h)',
+    () async {
+      final now = DateTime.now();
+      final b101 = _makeBatch(
+        id: 'b-101',
+        code: '#B-101',
+        produce: 'Lettuce',
+        crates: 12,
+        roomId: 'room-b',
+        expiry: now.add(const Duration(hours: 48)),
+      );
+      final b104 = _makeBatch(
+        id: 'b-104',
+        code: '#B-104',
+        produce: 'Spinach',
+        crates: 20,
+        roomId: 'room-a',
+        expiry: now.add(const Duration(hours: 50)),
+      );
+      activeController.add([b101, b104]);
+      await Future<void>.delayed(Duration.zero);
 
-    // 30 min = 2 blocks = -12 h (50 h -> 38 h)
-    await provider.applyStressPenalty('room-a', 30);
+      // 30 min = 2 blocks = -12 h (50 h -> 38 h)
+      await provider.applyStressPenalty('room-a', 30);
 
-    final queue = provider.sortedActiveQueue;
-    expect(queue[0].batchCode, '#B-104');
-    expect(queue[1].batchCode, '#B-101');
-  });
+      final queue = provider.sortedActiveQueue;
+      expect(queue[0].batchCode, '#B-104');
+      expect(queue[1].batchCode, '#B-101');
+    },
+  );
 
   test('TC-24: dispatching rank #1 promotes B-101 to #1', () async {
     final now = DateTime.now();
@@ -299,10 +306,12 @@ void main() {
     await provider.dispatchBatch('b-stressed', 'staff-001');
     await provider.dispatchBatch('b-normal', 'staff-001');
 
-    final stressedRecord =
-        provider.dispatchedHistory.firstWhere((b) => b.batchId == 'b-stressed');
-    final normalRecord =
-        provider.dispatchedHistory.firstWhere((b) => b.batchId == 'b-normal');
+    final stressedRecord = provider.dispatchedHistory.firstWhere(
+      (b) => b.batchId == 'b-stressed',
+    );
+    final normalRecord = provider.dispatchedHistory.firstWhere(
+      (b) => b.batchId == 'b-normal',
+    );
 
     expect(stressedRecord.savedFromBreach, isTrue);
     expect(normalRecord.savedFromBreach, isFalse);
