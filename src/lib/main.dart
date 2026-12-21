@@ -8,6 +8,8 @@ import 'providers/auth_provider.dart';
 import 'providers/facility_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/room_repository.dart';
+import 'providers/fefo_provider.dart';
+import 'repositories/batch_repository.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/room_setup_screen.dart';
@@ -24,11 +26,13 @@ Future<void> main() async {
 class FreshGuardApp extends StatelessWidget {
   final IAuthRepository? authRepository;
   final IRoomRepository? roomRepository;
+  final IBatchRepository? batchRepository;
 
   const FreshGuardApp({
     super.key,
     this.authRepository,
     this.roomRepository,
+    this.batchRepository,
   });
 
   @override
@@ -44,6 +48,23 @@ class FreshGuardApp extends StatelessWidget {
           create: (_) => FacilityProvider(
             roomRepository ?? FirestoreRoomRepository(),
           )..startListening(),
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, FefoProvider>(
+          create: (context) {
+            final auth = context.read<AuthProvider>();
+            return FefoProvider(
+              repo: batchRepository ?? FirestoreBatchRepository(),
+              getCurrentUserId: () => auth.currentUser?.userId ?? 'staff-001',
+              getCurrentUserRole: () => auth.currentUser?.role ?? 'manager',
+            )..startListening();
+          },
+          update: (_, auth, previous) =>
+              previous ??
+              (FefoProvider(
+                repo: batchRepository ?? FirestoreBatchRepository(),
+                getCurrentUserId: () => auth.currentUser?.userId ?? 'staff-001',
+                getCurrentUserRole: () => auth.currentUser?.role ?? 'manager',
+              )..startListening()),
         ),
       ],
       child: MaterialApp(
