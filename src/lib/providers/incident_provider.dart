@@ -229,6 +229,7 @@ class IncidentProvider extends ChangeNotifier {
       roomName: room.roomName,
       breachedParameter: breaches.map((breach) => breach.name).join(', '),
       peakValue: primary.value,
+      breachSummary: summarizeBreaches(breaches),
       durationMinutes: 0,
       status: IncidentStatus.open,
       startTime: reading.timestamp,
@@ -286,6 +287,7 @@ class IncidentProvider extends ChangeNotifier {
     final updated = active.copyWith(
       breachedParameter: names.join(', '),
       peakValue: peak,
+      breachSummary: summarizeBreaches(breaches),
       durationMinutes: minutes,
     );
     _activeByRoom[active.roomId] = updated;

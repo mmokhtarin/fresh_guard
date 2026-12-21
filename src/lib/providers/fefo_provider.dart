@@ -1,7 +1,9 @@
 // Requirements: FR-10, FR-11, FR-12, FR-SUS-01 | Business Rules: BR-01, BR-03, BR-04
 // Single integration entry point for breach stress penalty: applyStressPenalty(roomId, breachMinutes).
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../models/inventory_batch.dart';
 import '../repositories/batch_repository.dart';
 
@@ -133,6 +135,7 @@ class FefoProvider extends ChangeNotifier {
       },
     );
   }
+
   /// Registers a new perishable [batch] after FR-10 validation and BR-01 RBAC check.
   /// Throws [PermissionException] if the current user is an `auditor`.
   /// Throws [ValidationException] if required fields are empty or
@@ -150,9 +153,7 @@ class FefoProvider extends ChangeNotifier {
     }
 
     if (!batch.initialExpiryDate.isAfter(DateTime.now())) {
-      throw const ValidationException(
-        'Expiration date must be in the future.',
-      );
+      throw const ValidationException('Expiration date must be in the future.');
     }
 
     final normalised = InventoryBatch(
@@ -196,8 +197,9 @@ class FefoProvider extends ChangeNotifier {
 
     final batch = _activeBatches[index];
     final now = DateTime.now();
-    final effectiveStaffId =
-        staffId.trim().isEmpty ? _getCurrentUserId() : staffId.trim();
+    final effectiveStaffId = staffId.trim().isEmpty
+        ? _getCurrentUserId()
+        : staffId.trim();
 
     // FR-SUS-01 (SDG 12.3): only stressed batches dispatched before expiry count as saved.
     final saved = batch.isStressed && batch.effectiveExpiryDate.isAfter(now);

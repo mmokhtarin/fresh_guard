@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../core/errors/app_exceptions.dart';
 import '../models/app_user.dart';
 
@@ -15,11 +16,9 @@ class FirebaseAuthRepository implements IAuthRepository {
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
-  FirebaseAuthRepository({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
   Future<AppUser> signIn(String email, String password) async {

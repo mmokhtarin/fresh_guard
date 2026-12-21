@@ -13,10 +13,7 @@ class CratesSavedBanner extends StatelessWidget {
   final int totalCratesSaved;
 
   /// Creates a [CratesSavedBanner].
-  const CratesSavedBanner({
-    super.key,
-    required this.totalCratesSaved,
-  });
+  const CratesSavedBanner({super.key, required this.totalCratesSaved});
 
   @override
   Widget build(BuildContext context) {
@@ -96,10 +93,7 @@ class CratesSavedBanner extends StatelessWidget {
                   const SizedBox(height: 3),
                   const Text(
                     'Dispatched before spoilage (vs 20%–30% loss)',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: Color(0xFF1E5E3E),
-                    ),
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF1E5E3E)),
                   ),
                 ],
               ),

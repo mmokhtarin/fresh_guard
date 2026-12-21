@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../core/constants/app_routes.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
@@ -49,9 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
             height: 290,
             decoration: const BoxDecoration(
               color: AppTheme.primaryNavy,
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(32),
-              ),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
             ),
           ),
           SafeArea(

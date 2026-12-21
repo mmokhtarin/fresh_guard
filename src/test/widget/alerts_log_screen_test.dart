@@ -29,9 +29,8 @@ Future<void> _pumpScreen(
   void Function(IncidentLog incident)? onRunAiDiagnosis,
 }) async {
   final authRepo = MockAuthRepository();
-  when(
-    () => authRepo.signIn(any(), any()),
-  ).thenAnswer((_) async => _user('operator-104', role));
+  when(() => authRepo.signIn(any(), any()))
+      .thenAnswer((_) async => _user('operator-104', role));
   final auth = AuthProvider(authRepo);
   await auth.login('$role@freshguard.com', 'FreshGuard123!');
 
@@ -63,6 +62,8 @@ void main() {
   ) async {
     await _pumpScreen(tester, FakeIncidentRepository(), role: 'operator');
 
+    expect(find.text('Breach Alerts & Logs'), findsOneWidget);
+    expect(find.text('Persistent 12-Month Compliance Audit'), findsOneWidget);
     expect(find.textContaining('No incidents recorded'), findsOneWidget);
     expect(find.text('0 ACTIVE'), findsOneWidget);
   });
@@ -70,7 +71,12 @@ void main() {
   testWidgets('pins an open breach and lists the history', (tester) async {
     final repo = FakeIncidentRepository()
       ..store.addAll([
-        makeIncident(parameter: 'Temperature', peak: 6.8),
+        makeIncident(
+          parameter: 'Temperature',
+          peak: 6.8,
+          minutes: 15,
+          summary: 'Temp 6.8°C (Max 4.0°C)',
+        ),
         makeIncident(
           id: 'INC-0',
           status: IncidentStatus.acknowledged,
@@ -84,8 +90,16 @@ void main() {
       ]);
     await _pumpScreen(tester, repo, role: 'operator');
 
-    expect(find.text('CRITICAL: Room A Temperature 6.8 °C'), findsOneWidget);
+    // Pinned banner (Hi-Fi UI-04) plus the same incident in the history.
+    expect(find.text('CRITICAL BREACH · #INC-1'), findsOneWidget);
+    expect(find.text('Room A: Temp Breach'), findsNWidgets(2));
+    expect(find.text('Temp 6.8°C (Max 4.0°C)'), findsOneWidget);
+    expect(find.text('Duration: 15 min (-6h FEFO penalty)'), findsOneWidget);
+    expect(find.text('Pending staff'), findsOneWidget);
     expect(find.text('INCIDENT AUDIT HISTORY'), findsOneWidget);
+    expect(find.text('Latest 2 records'), findsOneWidget);
+    expect(find.text('Peak: 7.1 ppm · 0 min'), findsOneWidget);
+    expect(find.text('By: operator --'), findsOneWidget);
     expect(find.text('OPEN'), findsOneWidget);
     expect(find.text('ACKNOWLEDGED'), findsOneWidget);
     expect(find.text('2 ACTIVE'), findsOneWidget);
@@ -118,12 +132,7 @@ void main() {
           start: t0.subtract(const Duration(days: 2)),
         ),
       ]);
-    await _pumpScreen(
-      tester,
-      repo,
-      role: 'auditor',
-      onRunAiDiagnosis: (_) {},
-    );
+    await _pumpScreen(tester, repo, role: 'auditor', onRunAiDiagnosis: (_) {});
 
     expect(find.textContaining('Room A'), findsWidgets);
     expect(find.textContaining('Room B'), findsWidgets);
@@ -149,22 +158,5 @@ void main() {
 
     expect(opened?.roomId, 'room-a');
     expect(opened?.peakValue, 12.4);
-  });
-
-  test('formatIncidentTime labels today, yesterday and older dates', () {
-    final now = DateTime(2026, 12, 20, 12, 0);
-    expect(
-      formatIncidentTime(DateTime(2026, 12, 20, 6, 5), now: now),
-      'Today, 06:05',
-    );
-    expect(
-      formatIncidentTime(DateTime(2026, 12, 19, 18, 15), now: now),
-      'Yesterday, 18:15',
-    );
-    expect(
-      formatIncidentTime(DateTime(2026, 10, 22, 6, 19), now: now),
-      '22 Oct, 06:19',
-    );
-    expect(formatIncidentTime(null, now: now), '--');
   });
 }

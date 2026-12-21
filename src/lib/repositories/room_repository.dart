@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/cold_room.dart';
 
 /// Abstract contract for cold room profile and threshold storage (FR-02, FR-03).
@@ -13,7 +14,7 @@ class FirestoreRoomRepository implements IRoomRepository {
   final FirebaseFirestore _firestore;
 
   FirestoreRoomRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
   Stream<List<ColdRoom>> watchRooms() {

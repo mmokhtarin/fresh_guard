@@ -4,6 +4,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/inventory_batch.dart';
 import '../providers/fefo_provider.dart';
 import '../widgets/crates_saved_banner.dart';
@@ -123,10 +124,7 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
               SizedBox(height: 2),
               Text(
                 'Sorted by Dynamic Effective Expiry',
-                style: TextStyle(
-                  color: Color(0xFF94A3B8),
-                  fontSize: 12.5,
-                ),
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
               ),
             ],
           ),
@@ -167,7 +165,8 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                       ),
-                      onPressed: () => _showRegisterBatchSheet(context, provider),
+                      onPressed: () =>
+                          _showRegisterBatchSheet(context, provider),
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Register'),
                     ),
@@ -242,10 +241,7 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
             ),
           ),
           Expanded(
-            child: _buildTabButton(
-              index: 1,
-              label: 'Dispatched History',
-            ),
+            child: _buildTabButton(index: 1, label: 'Dispatched History'),
           ),
         ],
       ),
@@ -284,6 +280,7 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
       ),
     );
   }
+
   Widget _buildLoadingSkeleton() {
     return Column(
       children: List.generate(
@@ -347,7 +344,11 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
         ),
         child: const Column(
           children: [
-            Icon(Icons.inventory_2_outlined, size: 40, color: Color(0xFF64748B)),
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 40,
+              color: Color(0xFF64748B),
+            ),
             SizedBox(height: 10),
             Text(
               'No active batches',
@@ -426,7 +427,11 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                         const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.check_circle, size: 16, color: Color(0xFF0F5132)),
+                            Icon(
+                              Icons.check_circle,
+                              size: 16,
+                              color: Color(0xFF0F5132),
+                            ),
                             SizedBox(width: 4),
                             Text(
                               'SAVED (SDG 12.3)',
@@ -443,7 +448,10 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                   const SizedBox(height: 6),
                   Text(
                     '${batch.quantityCrates} Crates • ${_roomLabel(batch.roomId)} • Dispatched',
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ],
               ),
@@ -465,11 +473,12 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
     final Color borderColor = isExpired
         ? const Color(0xFFDC2626)
         : isTop
-            ? const Color(0xFFF59E0B)
-            : const Color(0xFFE2E8F0);
+        ? const Color(0xFFF59E0B)
+        : const Color(0xFFE2E8F0);
 
-    final String rankText =
-        isTop ? 'PRIORITY #1 - DISPATCH NEXT' : 'QUEUE #$rank';
+    final String rankText = isTop
+        ? 'PRIORITY #1 - DISPATCH NEXT'
+        : 'QUEUE #$rank';
 
     return Semantics(
       container: true,
@@ -482,7 +491,10 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: isTop || isExpired ? 1.6 : 1),
+          border: Border.all(
+            color: borderColor,
+            width: isTop || isExpired ? 1.6 : 1,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -494,13 +506,16 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
               runSpacing: 6,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: isExpired
                         ? const Color(0xFFFEE2E2)
                         : isTop
-                            ? const Color(0xFFFEF3C7)
-                            : const Color(0xFFF1F5F9),
+                        ? const Color(0xFFFEF3C7)
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -510,14 +525,14 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                         isExpired
                             ? Icons.warning_amber_rounded
                             : isTop
-                                ? Icons.priority_high_rounded
-                                : Icons.schedule_outlined,
+                            ? Icons.priority_high_rounded
+                            : Icons.schedule_outlined,
                         size: 14,
                         color: isExpired
                             ? const Color(0xFF991B1B)
                             : isTop
-                                ? const Color(0xFF92400E)
-                                : const Color(0xFF475569),
+                            ? const Color(0xFF92400E)
+                            : const Color(0xFF475569),
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -528,8 +543,8 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                           color: isExpired
                               ? const Color(0xFF991B1B)
                               : isTop
-                                  ? const Color(0xFF92400E)
-                                  : const Color(0xFF475569),
+                              ? const Color(0xFF92400E)
+                              : const Color(0xFF475569),
                         ),
                       ),
                     ],
@@ -584,7 +599,11 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline, size: 14, color: Color(0xFF991B1B)),
+                    Icon(
+                      Icons.error_outline,
+                      size: 14,
+                      color: Color(0xFF991B1B),
+                    ),
                     SizedBox(width: 4),
                     Flexible(
                       child: Text(
@@ -634,10 +653,7 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
             const SizedBox(height: 8),
             Text(
               '${batch.quantityCrates} Crates',
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF64748B),
-              ),
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
             ),
           ],
         ),
@@ -701,9 +717,9 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                       }
                     } catch (e) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(e.toString())),
-                        );
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(e.toString())));
                       }
                     }
                   }
@@ -817,7 +833,8 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                       onPressed: () async {
                         final picked = await showDatePicker(
                           context: sheetContext,
-                          initialDate: selectedExpiry ??
+                          initialDate:
+                              selectedExpiry ??
                               DateTime.now().add(const Duration(days: 5)),
                           firstDate: DateTime.now().subtract(
                             const Duration(days: 30),
@@ -857,7 +874,8 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () async {
-                          final crates = int.tryParse(cratesCtrl.text.trim()) ?? 0;
+                          final crates =
+                              int.tryParse(cratesCtrl.text.trim()) ?? 0;
                           final now = DateTime.now();
                           final batch = InventoryBatch(
                             batchId: 'batch-${now.millisecondsSinceEpoch}',
