@@ -37,8 +37,8 @@ It replaces twice-daily manual paper temperature logbooks in regional cold stora
 
 | No. | Name | Matric No. | TSPi Role | Owned Requirements & Screens |
 | :-: | :--- | :-: | :--- | :--- |
-| 1 | **Muhammad Mokhtarin Bin Dawari** | 105256 | Team Leader & Sustainability Champion | `FR-01`–`FR-03`, `FR-SUS-01` (`UI-01`, `UI-02`, `UI-06`) |
-| 2 | **Nur Damia Syazana Binti Sulaili** | 102833 | Development Manager | `FR-AI-01`–`FR-AI-04` (`UI-05` & Cloudflare Worker Proxy) |
+| 1 | **Muhammad Mokhtarin Bin Dawari** | 105256 | Team Leader & Sustainability Champion | `FR-01`–`FR-03`, `FR-SUS-01` (`UI-01`, `UI-02`, `UI-06`) & Cloudflare Worker Proxy |
+| 2 | **Nur Damia Syazana Binti Sulaili** | 102833 | Development Manager | `FR-AI-01`–`FR-AI-04` (`UI-05`) |
 | 3 | **Fernandez Rugu** | 104184 | Support Manager | `FR-10`–`FR-12` (`UI-06`, CI/CD & Release APK `v1.0.0`) |
 | 4 | **Danial Naseem Iman Bin Zamizan** | 103768 | Quality / Process Manager | `FR-07`–`FR-09` (`UI-04`, Testing & Coverage) |
 | 5 | **Ahmad Haziq Irfan Bin Aidi** | 103121 | Planning Manager | `FR-04`–`FR-06`, `NFR-SUS-01` (`UI-03` & Schedule/SRS) |
