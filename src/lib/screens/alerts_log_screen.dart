@@ -11,6 +11,11 @@ import '../providers/auth_provider.dart';
 import '../providers/incident_provider.dart';
 import '../widgets/breach_banner.dart';
 
+import 'package:flutter/foundation.dart';
+
+import '../models/cold_room.dart';
+import '../models/telemetry_reading.dart';
+
 /// UI-04: Breach Alerts & 12-Month Incident Audit Log (FR-07 to FR-09).
 ///
 /// Unacknowledged breaches stay pinned at the top as red banners until a

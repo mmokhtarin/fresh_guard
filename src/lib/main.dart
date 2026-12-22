@@ -17,8 +17,6 @@ import 'screens/room_setup_screen.dart';
 import 'providers/incident_provider.dart';
 import 'repositories/incident_repository.dart';
 import 'services/notification_service.dart';
-import 'providers/telemetry_provider.dart';
-import 'repositories/telemetry_repository.dart';
 
 final NotificationService notificationService = NotificationService();
 
@@ -34,14 +32,12 @@ class FreshGuardApp extends StatelessWidget {
   final IAuthRepository? authRepository;
   final IRoomRepository? roomRepository;
   final IBatchRepository? batchRepository;
-  final ITelemetryRepository? telemetryRepository;
 
   const FreshGuardApp({
     super.key,
     this.authRepository,
     this.roomRepository,
     this.batchRepository,
-    this.telemetryRepository,
   });
 
   @override
@@ -65,20 +61,6 @@ class FreshGuardApp extends StatelessWidget {
           update: (_, auth, incidents) {
             if (auth.currentUser != null) incidents!.startListening();
             return incidents!;
-          },
-        ),
-        ChangeNotifierProxyProvider<IncidentProvider, TelemetryProvider>(
-          create: (_) => TelemetryProvider(
-            telemetryRepository ?? FirestoreTelemetryRepository(),
-          ),
-          update: (_, incidents, telemetry) {
-            final provider =
-                telemetry ??
-                TelemetryProvider(
-                  telemetryRepository ?? FirestoreTelemetryRepository(),
-                );
-            provider.onReadingEvaluated = incidents.evaluateBreach;
-            return provider;
           },
         ),
         ChangeNotifierProxyProvider<AuthProvider, FefoProvider>(
