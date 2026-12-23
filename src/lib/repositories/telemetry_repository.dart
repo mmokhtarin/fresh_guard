@@ -28,14 +28,12 @@ class FirestoreTelemetryRepository implements ITelemetryRepository {
   /// True when the latest telemetry snapshot came from local disk cache.
   bool get isLastSnapshotFromCache => _isLastSnapshotFromCache;
 
-  @override
+    @override
   Stream<TelemetryReading?> watchLatestReading(String roomId) {
-    // NFR-SUS-04: limit(1) scoped to one roomId prevents multi-room read fan-out.
+    // NFR-SUS-04: Scoped to one roomId; pick latest reading client-side to avoid Firestore composite indexes.
     return _firestore
         .collection('telemetry')
         .where('roomId', isEqualTo: roomId)
-        .orderBy('timestamp', descending: true)
-        .limit(1)
         .snapshots(includeMetadataChanges: true)
         .map((snapshot) {
           final isFromCache = snapshot.metadata.isFromCache;
@@ -48,11 +46,15 @@ class FirestoreTelemetryRepository implements ITelemetryRepository {
             return null;
           }
 
-          final doc = snapshot.docs.first;
-          return TelemetryReading.fromJson(doc.data(), doc.id);
+          final readings = snapshot.docs
+              .map((doc) => TelemetryReading.fromJson(doc.data(), doc.id))
+              .toList()
+            ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+
+          return readings.first;
         });
   }
-
+  
   @override
   Future<void> writeSimulatedReading(TelemetryReading reading) async {
     final docRef = reading.readingId.isEmpty

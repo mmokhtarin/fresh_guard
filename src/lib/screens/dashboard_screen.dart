@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/incident_time_format.dart';
 import '../models/cold_room.dart';
 import '../models/telemetry_reading.dart';
+import '../providers/auth_provider.dart';
 import '../providers/facility_provider.dart';
 import '../providers/telemetry_provider.dart';
 import '../widgets/duty_cycle_banner.dart';
@@ -66,29 +67,125 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _syncScheduled = false;
   String? _injectingPresetId;
 
+  T? _tryWatch<T>(BuildContext context) {
+    try {
+      return context.watch<T>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final facility = context.watch<FacilityProvider>();
     final telemetry = context.watch<TelemetryProvider>();
+    final auth = _tryWatch<AuthProvider>(context);
     final selectedRoom = facility.selectedRoom;
+    final reading = telemetry.latestReading;
 
     _scheduleRoomSync(selectedRoom, telemetry);
 
+    final roleRaw = auth?.currentUser?.role ?? 'operator';
+    final roleLabel = roleRaw[0].toUpperCase() + roleRaw.substring(1);
+    final updatedLabel = reading == null
+        ? 'Waiting for data'
+        : 'Updated ${formatClock(reading.timestamp)}';
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Telemetry Dashboard'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Telemetry Dashboard',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.accentAqua,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '$roleLabel · $updatedLabel',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.headerSubtitle,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
         actions: [
-          IconButton(
+          if (selectedRoom != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.accentAqua,
+                  side: const BorderSide(color: AppTheme.accentAqua),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () => _openSimulatorSheet(context, selectedRoom),
+                child: const Text(
+                  'Simulate',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ),
+            ),
+                    IconButton(
             tooltip: 'Cold Room Setup',
             icon: const Icon(Icons.settings),
             onPressed: () {
               Navigator.pushNamed(context, AppRoutes.roomSetup);
             },
           ),
+          IconButton(
+            tooltip: 'Log Out',
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              try {
+                await context.read<AuthProvider>().logout();
+              } on ProviderNotFoundException {
+                // Safe no-op in isolated widget tests.
+              }
+              navigator.pushNamedAndRemoveUntil(
+                AppRoutes.login,
+                (_) => false,
+              );
+            },
+          ),
         ],
       ),
       body: SafeArea(
         child: _buildBody(context, facility, telemetry, selectedRoom),
+      ),
+    );
+  }
+
+    void _openSimulatorSheet(BuildContext context, ColdRoom room) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: _buildSimulatorCard(ctx, room, closeOnTap: true),
+        ),
       ),
     );
   }
@@ -140,6 +237,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
           const SizedBox(height: 12),
           _buildZoneStatusCard(activeRoom, telemetry, reading),
+          const SizedBox(height: 12),
+          DutyCycleBanner(
+            dutyCyclePct: reading?.compressorDutyCyclePct,
+            expectedDutyCyclePct: activeRoom.expectedDutyCyclePct,
+            hasAnomaly: telemetry.hasCompressorAnomaly,
+            sustainedHighDutyMinutes: telemetry.sustainedHighDutyMinutes,
+            onReviewBaseline: () {
+              Navigator.pushNamed(context, AppRoutes.roomSetup);
+            },
+          ),
           if (telemetry.isLoading) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(
@@ -161,27 +268,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               liveRegion: false,
             ),
           ],
-          const SizedBox(height: 16),
-          const Text(
-            'Live Sensor Readings',
-            style: TextStyle(
-              color: AppTheme.primaryNavy,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           _buildSensorGrid(context, activeRoom, telemetry, reading),
-          const SizedBox(height: 16),
-          DutyCycleBanner(
-            dutyCyclePct: reading?.compressorDutyCyclePct,
-            expectedDutyCyclePct: activeRoom.expectedDutyCyclePct,
-            hasAnomaly: telemetry.hasCompressorAnomaly,
-            sustainedHighDutyMinutes: telemetry.sustainedHighDutyMinutes,
-            onReviewBaseline: () {
-              Navigator.pushNamed(context, AppRoutes.roomSetup);
-            },
-          ),
           const SizedBox(height: 16),
           _buildSimulatorCard(context, activeRoom),
         ],
@@ -216,7 +304,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                errorMessage ?? 'Create a cold room profile to begin streaming live telemetry.',
+                errorMessage ??
+                    'Create a cold room profile to begin streaming live telemetry.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppTheme.secondaryText,
@@ -240,47 +329,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildRoomSelector(FacilityProvider facility, ColdRoom activeRoom) {
     final rooms = facility.rooms;
-    final matching = rooms.where((r) => r.roomId == activeRoom.roomId);
-    final selectedId = matching.isNotEmpty
-        ? matching.first.roomId
-        : rooms.first.roomId;
 
     return Semantics(
       label: 'Select cold room',
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppTheme.cardSurface,
-          border: Border.all(color: AppTheme.inputBorder),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<String>(
-            value: selectedId,
-            isExpanded: true,
-            icon: const Icon(Icons.expand_more, color: AppTheme.primaryNavy),
-            style: const TextStyle(
-              color: AppTheme.primaryNavy,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-            items: rooms.map((room) {
-              return DropdownMenuItem<String>(
-                value: room.roomId,
-                child: Text(
-                  '${room.roomName} · ${room.targetStorageType}',
-                  overflow: TextOverflow.ellipsis,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: rooms.map((room) {
+            final isSelected = room.roomId == activeRoom.roomId;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(room.roomName),
+                selected: isSelected,
+                showCheckmark: false,
+                selectedColor: AppTheme.primaryNavy,
+                backgroundColor: AppTheme.cardSurface,
+                labelStyle: TextStyle(
+                  color: isSelected ? Colors.white : AppTheme.primaryNavy,
+                  fontWeight: FontWeight.w600,
                 ),
-              );
-            }).toList(),
-            onChanged: (roomId) {
-              if (roomId == null) return;
-              final next = rooms.where((r) => r.roomId == roomId);
-              if (next.isEmpty) return;
-              facility.selectRoom(next.first);
-            },
-          ),
+                side: BorderSide(
+                  color: isSelected
+                      ? AppTheme.primaryNavy
+                      : AppTheme.cardBorder,
+                ),
+                shape: const StadiumBorder(),
+                onSelected: (_) => facility.selectRoom(room),
+              ),
+            );
+          }).toList(),
         ),
       ),
     );
@@ -295,106 +373,89 @@ class _DashboardScreenState extends State<DashboardScreen> {
       telemetry.zoneStatus,
       reading != null,
     );
-    final lastUpdatedText = reading == null
-        ? 'Waiting for first reading'
-        : 'Updated ${formatClock(reading.timestamp)}';
+    final isCritical =
+        reading != null && telemetry.zoneStatus == ZoneStatus.critical;
+    final isWarning =
+        reading != null && telemetry.zoneStatus == ZoneStatus.warning;
+
+    final cardBg = isCritical
+        ? AppTheme.statusCriticalBg
+        : (isWarning ? AppTheme.statusWarningBg : AppTheme.cardSurface);
+    final cardBorder = isCritical
+        ? AppTheme.statusCriticalBorder
+        : (isWarning ? AppTheme.statusWarningBorder : AppTheme.cardBorder);
+    final iconBg = isCritical
+        ? AppTheme.statusCritical
+        : (isWarning ? AppTheme.statusWarning : AppTheme.accentAqua);
 
     return Semantics(
       container: true,
       liveRegion: telemetry.zoneStatus != ZoneStatus.normal && reading != null,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppTheme.primaryNavy,
-          borderRadius: BorderRadius.circular(16),
+          color: cardBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cardBorder, width: isCritical ? 1.5 : 1),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusStyle.bg,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(statusStyle.icon, color: statusStyle.fg, size: 15),
-                      const SizedBox(width: 5),
-                      Text(
-                        statusStyle.label,
-                        style: TextStyle(
-                          color: statusStyle.fg,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (reading?.isSimulated == true)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.deepTeal,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      'SIMULATED',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-              ],
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(statusStyle.icon, color: Colors.white, size: 22),
             ),
-            const SizedBox(height: 12),
-            Text(
-              room.roomName,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ZONE STATUS · ${room.roomName.toUpperCase()}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: isCritical
+                          ? AppTheme.statusCritical
+                          : AppTheme.secondaryText,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    statusStyle.label,
+                    style: TextStyle(
+                      color: isCritical
+                          ? AppTheme.statusCritical
+                          : AppTheme.primaryNavy,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 12,
-              runSpacing: 4,
-              children: [
-                Text(
-                  room.targetStorageType,
-                  style: const TextStyle(
-                    color: AppTheme.headerSubtitle,
-                    fontSize: 13,
+            if (reading?.isSimulated == true)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.deepTeal,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'SIMULATED',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  lastUpdatedText,
-                  style: const TextStyle(
-                    color: AppTheme.headerSubtitle,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
+              ),
           ],
         ),
       ),
@@ -466,7 +527,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-        final useTwoColumns = constraints.maxWidth >= 360 && textScale <= 1.3;
+        final useTwoColumns = constraints.maxWidth >= 300 && textScale <= 1.3;
 
         if (!useTwoColumns) {
           return Column(
@@ -512,7 +573,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildSimulatorCard(BuildContext context, ColdRoom room) {
+  Widget _buildSimulatorCard(
+    BuildContext context,
+    ColdRoom room, {
+    bool closeOnTap = false,
+  }) {
     final isBusy = _injectingPresetId != null;
 
     return Container(
@@ -523,6 +588,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
@@ -566,7 +632,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   side: BorderSide(color: borderColor),
                   minimumSize: const Size(48, 48),
                 ),
-                onPressed: isBusy ? null : () => _injectScenario(room, preset),
+                onPressed: isBusy
+                    ? null
+                    : () {
+                        if (closeOnTap) Navigator.pop(context);
+                        _injectScenario(room, preset);
+                      },
                 icon: isThisRunning
                     ? SizedBox(
                         width: 16,

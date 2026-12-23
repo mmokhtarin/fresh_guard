@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../core/theme/app_theme.dart';
 import '../models/cold_room.dart';
 import '../providers/auth_provider.dart';
 import '../providers/facility_provider.dart';
 
-/// UI-02: Cold Room & Threshold Setup Screen (FR-02, FR-03, NFR-SUS-01).
+/// UI-02: Cold Room & Threshold Setup Screen matching Hi-Fi design (FR-02, FR-03, NFR-SUS-01).
 class RoomSetupScreen extends StatefulWidget {
   const RoomSetupScreen({super.key});
 
@@ -47,6 +46,47 @@ class _RoomSetupScreenState extends State<RoomSetupScreen> {
     _maxEthyleneCtrl.text = room.maxEthylenePpm.toString();
     _maxAmmoniaCtrl.text = room.maxAmmoniaPpm.toString();
     _dutyCycleCtrl.text = room.expectedDutyCyclePct.toString();
+  }
+
+  Widget _buildUnitField({
+    Key? fieldKey,
+    required String label,
+    required String unit,
+    required TextEditingController controller,
+    required bool enabled,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AppTheme.secondaryText,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: fieldKey,
+          controller: controller,
+          enabled: enabled,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppTheme.primaryNavy,
+          ),
+          decoration: InputDecoration(
+            suffixText: unit,
+            suffixStyle: const TextStyle(color: AppTheme.secondaryText),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _showNewRoomDialog() async {
@@ -104,10 +144,9 @@ class _RoomSetupScreenState extends State<RoomSetupScreen> {
                         updatedBy: user?.userId,
                       ),
                     );
-                    if (!ctx.mounted) return;
+                    if (!ctx.mounted || !mounted) return;
                     if (saved) {
                       Navigator.pop(ctx);
-                      if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Cold Room saved successfully'),
@@ -188,7 +227,10 @@ class _RoomSetupScreenState extends State<RoomSetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cold Room Setup'),
+        title: const Text(
+          'Cold Room Setup',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         actions: [
           if (canEdit)
             Padding(
@@ -196,234 +238,278 @@ class _RoomSetupScreenState extends State<RoomSetupScreen> {
               child: FilledButton.icon(
                 key: const Key('add_room_button'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.accentTeal,
+                  backgroundColor: AppTheme.accentAqua,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: const StadiumBorder(),
                 ),
                 onPressed: _showNewRoomDialog,
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add, size: 18),
                 label: const Text('New Room'),
               ),
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!canEdit)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.statusWarning),
-                ),
-                child: const Text(
-                  'View-only mode. Only Facility Managers can edit cold rooms or safety thresholds.',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-            if (facility.rooms.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Text(
-                  'No cold rooms configured yet.',
-                  textAlign: TextAlign.center,
-                ),
-              )
-            else if (selected != null) ...[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: DropdownButtonFormField<String>(
-                    initialValue: selected.roomId,
-                    decoration: const InputDecoration(
-                      labelText: 'Active Storage Zone',
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!canEdit)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.statusWarningBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.statusWarningBorder),
+                  ),
+                  child: const Text(
+                    'View-only mode. Only Facility Managers can edit cold rooms or safety thresholds.',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.statusWarning,
                     ),
-                    items: facility.rooms
-                        .map(
-                          (room) => DropdownMenuItem(
-                            value: room.roomId,
-                            child: Text(
-                              '${room.roomName} (${room.targetStorageType})',
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (roomId) {
-                      if (roomId == null) return;
-                      final chosen = facility.rooms.firstWhere(
-                        (r) => r.roomId == roomId,
-                      );
-                      _loadedRoomId = null;
-                      facility.selectRoom(chosen);
-                    },
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'CLIMATE THRESHOLDS',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              key: const Key('min_temp_field'),
-                              controller: _minTempCtrl,
-                              enabled: canEdit,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Min Temp (°C)',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              key: const Key('max_temp_field'),
-                              controller: _maxTempCtrl,
-                              enabled: canEdit,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Max Temp (°C)',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _minHumCtrl,
-                              enabled: canEdit,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Min Humidity (%RH)',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              controller: _maxHumCtrl,
-                              enabled: canEdit,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Max Humidity (%RH)',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+              if (facility.rooms.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Text(
+                    'No cold rooms configured yet.',
+                    textAlign: TextAlign.center,
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'GAS & SPOILAGE LIMITS',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _maxEthyleneCtrl,
-                              enabled: canEdit,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Max Ethylene (ppm)',
-                              ),
-                            ),
+                )
+              else if (selected != null) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ACTIVE STORAGE ZONE · ${(auth.currentUser?.role ?? 'MANAGER').toUpperCase()}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.accentAqua,
+                            letterSpacing: 0.6,
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              controller: _maxAmmoniaCtrl,
-                              enabled: canEdit,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Max Ammonia (ppm)',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'COMPRESSOR EFFICIENCY',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Chip(label: Text('SDG 7.3')),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _dutyCycleCtrl,
-                        enabled: canEdit,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Expected Duty Cycle (%)',
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String>(
+                          initialValue: selected.roomId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                          ),
+                          items: facility.rooms
+                              .map(
+                                (room) => DropdownMenuItem(
+                                  value: room.roomId,
+                                  child: Text(
+                                    '${room.roomName} (${room.targetStorageType})',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (roomId) {
+                            if (roomId == null) return;
+                            final chosen = facility.rooms
+                                .firstWhere((r) => r.roomId == roomId);
+                            _loadedRoomId = null;
+                            facility.selectRoom(chosen);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (facility.errorMessage != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  facility.errorMessage!,
-                  key: const Key('room_error_text'),
-                  style: const TextStyle(
-                    color: AppTheme.statusCritical,
-                    fontWeight: FontWeight.w600,
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'CLIMATE THRESHOLDS',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryNavy,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildUnitField(
+                                fieldKey: const Key('min_temp_field'),
+                                label: 'Min Temp',
+                                unit: '°C',
+                                controller: _minTempCtrl,
+                                enabled: canEdit,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildUnitField(
+                                fieldKey: const Key('max_temp_field'),
+                                label: 'Max Temp',
+                                unit: '°C',
+                                controller: _maxTempCtrl,
+                                enabled: canEdit,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildUnitField(
+                                label: 'Min Humidity',
+                                unit: '%RH',
+                                controller: _minHumCtrl,
+                                enabled: canEdit,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildUnitField(
+                                label: 'Max Humidity',
+                                unit: '%RH',
+                                controller: _maxHumCtrl,
+                                enabled: canEdit,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-              const SizedBox(height: 20),
-              if (canEdit)
-                FilledButton(
-                  key: const Key('update_thresholds_button'),
-                  onPressed: facility.isLoading
-                      ? null
-                      : () => _handleUpdateThresholds(selected),
-                  child: const Text('UPDATE THRESHOLDS'),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'GAS & SPOILAGE LIMITS',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryNavy,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildUnitField(
+                                label: 'Max Ethylene (C2H4)',
+                                unit: 'ppm',
+                                controller: _maxEthyleneCtrl,
+                                enabled: canEdit,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildUnitField(
+                                label: 'Max Ammonia (NH3)',
+                                unit: 'ppm',
+                                controller: _maxAmmoniaCtrl,
+                                enabled: canEdit,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'COMPRESSOR EFFICIENCY',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryNavy,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.stockSavedBg,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'SDG 7.3',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.deepTeal,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _buildUnitField(
+                          label: 'Expected Duty Cycle',
+                          unit: '%',
+                          controller: _dutyCycleCtrl,
+                          enabled: canEdit,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (facility.errorMessage != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    facility.errorMessage!,
+                    key: const Key('room_error_text'),
+                    style: const TextStyle(
+                      color: AppTheme.statusCritical,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                if (canEdit)
+                  FilledButton(
+                    key: const Key('update_thresholds_button'),
+                    onPressed: facility.isLoading
+                        ? null
+                        : () => _handleUpdateThresholds(selected),
+                    child: const Text(
+                      'UPDATE THRESHOLDS',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
