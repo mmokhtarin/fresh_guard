@@ -55,27 +55,26 @@ class FirestoreBatchRepository implements IBatchRepository {
               .toList(),
         );
   }
-
-  @override
+    @override
   Stream<List<InventoryBatch>> watchDispatchedHistory() {
-    // SRS Table 3.10: Dispatched history is retained for 90 days.
+    // SRS Table 3.10: Filter 90-day retention client-side to avoid Firestore composite indexes.
     final cutoff = DateTime.now().subtract(
       const Duration(days: _historyRetentionDays),
     );
     return _batchesRef
         .where('dispatchStatus', isEqualTo: 'Dispatched')
-        .where(
-          'dispatchedAt',
-          isGreaterThanOrEqualTo: Timestamp.fromDate(cutoff),
-        )
         .snapshots()
         .map(
           (snapshot) => snapshot.docs
               .map((doc) => InventoryBatch.fromJson(doc.data(), doc.id))
+              .where(
+                (batch) =>
+                    batch.dispatchedAt == null ||
+                    !batch.dispatchedAt!.isBefore(cutoff),
+              )
               .toList(),
         );
   }
-
   @override
   Future<void> addBatch(InventoryBatch batch) async {
     await _batchesRef.doc(batch.batchId).set(batch.toJson());
