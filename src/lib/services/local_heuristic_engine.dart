@@ -2,8 +2,7 @@ import '../models/cold_room.dart';
 import '../models/diagnostic_report.dart';
 import '../models/telemetry_reading.dart';
 
-/// Offline rule-based diagnostic engine executing in <200ms.
-/// Associated Requirements: FR-AI-03, NFR-SUS-04
+/// Requirements: FR-AI-03, NFR-SUS-04
 class LocalHeuristicEngine {
   const LocalHeuristicEngine();
 

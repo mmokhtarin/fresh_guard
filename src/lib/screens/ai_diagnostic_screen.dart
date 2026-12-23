@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/diagnostic_provider.dart';
 
-/// UI-05: AI Anomaly Diagnostic & Containment Screen.
-/// Associated Requirements: FR-AI-01, FR-AI-04, NFR-AI-05, NFR-SUS-02
+/// Requirements: FR-AI-01, FR-AI-04, NFR-AI-05, NFR-SUS-02
 class AiDiagnosticScreen extends StatelessWidget {
   final String incidentId;
 

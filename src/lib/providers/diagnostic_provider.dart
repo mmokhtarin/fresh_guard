@@ -5,8 +5,8 @@ import '../models/telemetry_reading.dart';
 import '../services/diagnostic_service.dart';
 
 /// Provider state notifier controlling AI diagnostic loading, caching,
-/// offline fallback status, and operator accuracy feedback.
-/// Associated Requirements: FR-AI-01 to FR-AI-04
+/// offline fallback status and operator accuracy feedback.
+/// Requirements: FR-AI-01 to FR-AI-04
 class DiagnosticProvider extends ChangeNotifier {
   final IDiagnosticService _diagnosticService;
 

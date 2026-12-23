@@ -15,8 +15,8 @@ abstract class IDiagnosticService {
 }
 
 /// Manages HTTP calls to the Cloudflare Worker AI proxy with caching,
-/// rate-limiting, PII stripping, and automatic offline fallback.
-/// Associated Requirements: FR-AI-01, FR-AI-02, FR-AI-03, NFR-AI-01 to NFR-AI-04
+/// rate-limiting, PII stripping and automatic offline fallback.
+/// Requirements: FR-AI-01, FR-AI-02, FR-AI-03, NFR-AI-01 to NFR-AI-04
 class DiagnosticService implements IDiagnosticService {
   static const String defaultProxyUrl =
       'https://freshguard-ai-proxy.byte67-freshguard.workers.dev/diagnose';
@@ -48,7 +48,7 @@ class DiagnosticService implements IDiagnosticService {
     final prefs = await _prefsFactory();
     final now = DateTime.now().millisecondsSinceEpoch;
 
-    // 1. Check 5-minute cache first (FR-AI-02)
+    // Check 5-minute cache first (FR-AI-02)
     final cacheKey = _buildCacheKey(room.roomId, reading);
     final cachedJson = prefs.getString(cacheKey);
     final cachedAt = prefs.getInt('${cacheKey}_time') ?? 0;
@@ -62,7 +62,7 @@ class DiagnosticService implements IDiagnosticService {
       }
     }
 
-    // 2. Check Rate Limiter: max 5 requests per 10 minutes per room (FR-AI-02)
+    // Check Rate Limiter: max 5 requests per 10 minutes per room (FR-AI-02)
     final rateKey = 'ai_request_log_${room.roomId}';
     final existingLogs = prefs.getStringList(rateKey) ?? <String>[];
     final activeWindowLogs = existingLogs.where((ts) {
@@ -74,7 +74,7 @@ class DiagnosticService implements IDiagnosticService {
       return _fallbackEngine.evaluateOffline(reading, room);
     }
 
-    // 3. Build anonymized multi-sensor payload (PII Stripping - NFR-AI-04)
+    // Anonymized multi-sensor payload (PII Stripping - NFR-AI-04)
     final payload = <String, dynamic>{
       'temperature_celsius': reading.temperatureCelsius,
       'humidity_rh': reading.humidityRh,
