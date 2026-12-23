@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fresh_guard/models/cold_room.dart';
-import 'package:fresh_guard/models/diagnostic_report.dart';
 import 'package:fresh_guard/models/telemetry_reading.dart';
 import 'package:fresh_guard/services/diagnostic_service.dart';
 import 'package:fresh_guard/services/local_heuristic_engine.dart';
