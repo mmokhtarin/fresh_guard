@@ -284,6 +284,13 @@ class TelemetryProvider extends ChangeNotifier {
           'Unknown simulation preset',
         );
     }
+    
+    if (presetName == 'compressor_anomaly' ||
+        presetName == 'compound_breach') {
+      _highDutyCycleStartedAt ??= _clock().subtract(
+        const Duration(minutes: AppConstants.dutyCycleAnomalyMinMinutes),
+      );
+    }
 
     final simulated = TelemetryReading(
       readingId: '',

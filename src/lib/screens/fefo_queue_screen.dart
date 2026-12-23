@@ -535,19 +535,21 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                             : const Color(0xFF475569),
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        rankText,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: isExpired
-                              ? const Color(0xFF991B1B)
-                              : isTop
-                              ? const Color(0xFF92400E)
-                              : const Color(0xFF475569),
+                      Flexible(
+                        child: Text(
+                          rankText,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: isExpired
+                                ? const Color(0xFF991B1B)
+                                : isTop
+                                ? const Color(0xFF92400E)
+                                : const Color(0xFF475569),
+                          ),
                         ),
                       ),
-                    ],
+                    ]
                   ),
                 ),
                 Text(
