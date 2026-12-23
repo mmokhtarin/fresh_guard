@@ -145,11 +145,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             ),
-          IconButton(
+                    IconButton(
             tooltip: 'Cold Room Setup',
             icon: const Icon(Icons.settings),
             onPressed: () {
               Navigator.pushNamed(context, AppRoutes.roomSetup);
+            },
+          ),
+          IconButton(
+            tooltip: 'Log Out',
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              try {
+                await context.read<AuthProvider>().logout();
+              } on ProviderNotFoundException {
+                // Safe no-op in isolated widget tests.
+              }
+              navigator.pushNamedAndRemoveUntil(
+                AppRoutes.login,
+                (_) => false,
+              );
             },
           ),
         ],
@@ -160,13 +176,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _openSimulatorSheet(BuildContext context, ColdRoom room) {
+    void _openSimulatorSheet(BuildContext context, ColdRoom room) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        child: _buildSimulatorCard(ctx, room, closeOnTap: true),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: _buildSimulatorCard(ctx, room, closeOnTap: true),
+        ),
       ),
     );
   }
