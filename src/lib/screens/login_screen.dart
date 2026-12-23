@@ -144,7 +144,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           decoration: const InputDecoration(
-                            hintText: 'admin@freshguard.com',
                             suffixIcon: Icon(
                               Icons.mail_outline,
                               color: AppTheme.accentAqua,
@@ -165,7 +164,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
-                            hintText: '••••••••••••',
                             suffixIcon: IconButton(
                               tooltip: _obscurePassword
                                   ? 'Show password'
