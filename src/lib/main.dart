@@ -6,6 +6,7 @@ import 'core/constants/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/diagnostic_provider.dart';
 import 'providers/facility_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/room_repository.dart';
@@ -97,6 +98,9 @@ class FreshGuardApp extends StatelessWidget {
                 getCurrentUserId: () => auth.currentUser?.userId ?? 'staff-001',
                 getCurrentUserRole: () => auth.currentUser?.role ?? 'manager',
               )..startListening()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => DiagnosticProvider(),
         ),
       ],
       child: MaterialApp(
