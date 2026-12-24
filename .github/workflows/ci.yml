@@ -2,9 +2,9 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main, "feat/**", "fix/**", "chore/**"]
+    branches: [main, develop, "feature/**", "release/**", "hotfix/**"]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,6 @@ jobs:
   flutter-checks:
     name: Secret Scan, Format, Analyze and Test
     runs-on: ubuntu-latest
-
     defaults:
       run:
         working-directory: src
@@ -53,6 +52,25 @@ jobs:
 
       - name: Run Automated Tests with Coverage
         run: flutter test --coverage
+
+      - name: Verify Coverage Gate (NFR-06)
+        run: |
+          awk -F: '
+            /^SF:/ { is_bl = ($2 ~ /(models|repositories|providers|services)\//) }
+            /^LF:/ { lf += $2; if (is_bl) bl_lf += $2 }
+            /^LH:/ { lh += $2; if (is_bl) bl_lh += $2 }
+            END {
+              overall = (lf > 0) ? (lh / lf) * 100 : 0
+              bl = (bl_lf > 0) ? (bl_lh / bl_lf) * 100 : 0
+              printf "Overall Line Coverage: %.2f%% (%d/%d lines)\n", overall, lh, lf
+              printf "Business Logic Coverage: %.2f%% (%d/%d lines)\n", bl, bl_lh, bl_lf
+              if (overall < 30.0 || bl < 60.0) {
+                print "ERROR: Coverage below M3 gate (>=60% business logic, >=30% overall)!"
+                exit 1
+              }
+              print "PASS: Coverage meets M3 quality gate."
+            }
+          ' coverage/lcov.info
 
       - name: Upload Coverage Report
         uses: actions/upload-artifact@v4
