@@ -67,11 +67,7 @@ void main() {
       );
 
       when(
-        () => mockService.requestDiagnosis(
-          ethyleneBreachReading,
-          testRoom,
-          12,
-        ),
+        () => mockService.requestDiagnosis(ethyleneBreachReading, testRoom, 12),
       ).thenAnswer((_) async => sampleReport);
 
       final provider = DiagnosticProvider(diagnosticService: mockService);
@@ -84,7 +80,9 @@ void main() {
       expect(provider.submittedFeedback, 'helpful');
     });
 
-    testWidgets('TC-33a: Renders 4 cards and mandatory safety disclaimer', (tester) async {
+    testWidgets('TC-33a: Renders 4 cards and mandatory safety disclaimer', (
+      tester,
+    ) async {
       const sampleReport = DiagnosticReport(
         rootCause: 'Trapped ethylene gas detected.',
         spoilageRiskLevel: 'Critical',
@@ -93,11 +91,7 @@ void main() {
       );
 
       when(
-        () => mockService.requestDiagnosis(
-          ethyleneBreachReading,
-          testRoom,
-          10,
-        ),
+        () => mockService.requestDiagnosis(ethyleneBreachReading, testRoom, 10),
       ).thenAnswer((_) async => sampleReport);
 
       final provider = DiagnosticProvider(diagnosticService: mockService);
@@ -122,72 +116,72 @@ void main() {
       expect(find.text('CRITICAL'), findsOneWidget);
     });
 
-    testWidgets('TC-33b: Displays Offline Mode badge when report is from fallback', (tester) async {
-      const fallbackReport = DiagnosticReport(
-        rootCause: 'Offline rule triggered.',
-        spoilageRiskLevel: 'Moderate',
-        correctiveSteps: ['Check seals'],
-        fefoRecommendation: 'Expedite dispatch.',
-        isFromFallback: true,
-      );
+    testWidgets(
+      'TC-33b: Displays Offline Mode badge when report is from fallback',
+      (tester) async {
+        const fallbackReport = DiagnosticReport(
+          rootCause: 'Offline rule triggered.',
+          spoilageRiskLevel: 'Moderate',
+          correctiveSteps: ['Check seals'],
+          fefoRecommendation: 'Expedite dispatch.',
+          isFromFallback: true,
+        );
 
-      when(
-        () => mockService.requestDiagnosis(
-          ethyleneBreachReading,
-          testRoom,
-          5,
-        ),
-      ).thenAnswer((_) async => fallbackReport);
+        when(
+          () =>
+              mockService.requestDiagnosis(ethyleneBreachReading, testRoom, 5),
+        ).thenAnswer((_) async => fallbackReport);
 
-      final provider = DiagnosticProvider(diagnosticService: mockService);
-      await provider.runDiagnosis(ethyleneBreachReading, testRoom, 5);
+        final provider = DiagnosticProvider(diagnosticService: mockService);
+        await provider.runDiagnosis(ethyleneBreachReading, testRoom, 5);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<DiagnosticProvider>.value(
-          value: provider,
-          child: const MaterialApp(home: AiDiagnosticScreen()),
-        ),
-      );
+        await tester.pumpWidget(
+          ChangeNotifierProvider<DiagnosticProvider>.value(
+            value: provider,
+            child: const MaterialApp(home: AiDiagnosticScreen()),
+          ),
+        );
 
-      expect(find.text('Offline Local Engine'), findsOneWidget);
-      expect(find.text('Offline Mode'), findsOneWidget);
-    });
+        expect(find.text('Offline Local Engine'), findsOneWidget);
+        expect(find.text('Offline Mode'), findsOneWidget);
+      },
+    );
 
-    testWidgets('TC-33c: Operator can tap Helpful and Flag Inaccurate buttons', (tester) async {
-      const sampleReport = DiagnosticReport(
-        rootCause: 'Minor thermal drift.',
-        spoilageRiskLevel: 'Low',
-        correctiveSteps: ['Verify thermostat'],
-        fefoRecommendation: 'Maintain nominal FEFO order.',
-      );
+    testWidgets(
+      'TC-33c: Operator can tap Helpful and Flag Inaccurate buttons',
+      (tester) async {
+        const sampleReport = DiagnosticReport(
+          rootCause: 'Minor thermal drift.',
+          spoilageRiskLevel: 'Low',
+          correctiveSteps: ['Verify thermostat'],
+          fefoRecommendation: 'Maintain nominal FEFO order.',
+        );
 
-      when(
-        () => mockService.requestDiagnosis(
-          nominalReading,
-          testRoom,
-          5,
-        ),
-      ).thenAnswer((_) async => sampleReport);
+        when(() => mockService.requestDiagnosis(nominalReading, testRoom, 5))
+            .thenAnswer((_) async => sampleReport);
 
-      final provider = DiagnosticProvider(diagnosticService: mockService);
-      await provider.runDiagnosis(nominalReading, testRoom, 5);
+        final provider = DiagnosticProvider(diagnosticService: mockService);
+        await provider.runDiagnosis(nominalReading, testRoom, 5);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<DiagnosticProvider>.value(
-          value: provider,
-          child: const MaterialApp(home: AiDiagnosticScreen()),
-        ),
-      );
+        await tester.pumpWidget(
+          ChangeNotifierProvider<DiagnosticProvider>.value(
+            value: provider,
+            child: const MaterialApp(home: AiDiagnosticScreen()),
+          ),
+        );
 
-      await tester.ensureVisible(find.text('Helpful'));
-      await tester.tap(find.text('Helpful'));
-      await tester.pump();
-      expect(find.text('Thank you! Marked as helpful.'), findsOneWidget);
+        await tester.ensureVisible(find.text('Helpful'));
+        await tester.tap(find.text('Helpful'));
+        await tester.pump();
+        expect(find.text('Thank you! Marked as helpful.'), findsOneWidget);
 
-      await tester.tap(find.text('Flag Inaccurate'));
-      await tester.pump();
-      expect(find.text('Thank you! Flagged for diagnostic review.'), findsOneWidget);
-    });
+        await tester.tap(find.text('Flag Inaccurate'));
+        await tester.pump();
+        expect(
+          find.text('Thank you! Flagged for diagnostic review.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }
-

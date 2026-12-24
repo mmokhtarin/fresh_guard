@@ -71,8 +71,10 @@ void main() {
     mockBatchRepo = MockBatchRepository();
 
     telemetryController = StreamController<TelemetryReading?>.broadcast();
-    activeBatchesController = StreamController<List<InventoryBatch>>.broadcast();
-    historyBatchesController = StreamController<List<InventoryBatch>>.broadcast();
+    activeBatchesController =
+        StreamController<List<InventoryBatch>>.broadcast();
+    historyBatchesController =
+        StreamController<List<InventoryBatch>>.broadcast();
 
     when(() => mockTelemetryRepo.watchLatestReading('room_a'))
         .thenAnswer((_) => telemetryController.stream);
@@ -162,17 +164,17 @@ void main() {
     // Step 2: Operator runs AI Diagnosis (FR-AI-01)
     when(() => mockDiagnosticService.requestDiagnosis(any(), any(), any()))
         .thenAnswer(
-      (_) async => const DiagnosticReport(
-        rootCause: 'Compressor stall with accelerated ethylene ripening.',
-        spoilageRiskLevel: 'Critical',
-        correctiveSteps: [
-          'Engage backup chiller line.',
-          'Run catalytic ethylene scrubber.',
-          'Expedite stressed crates to front.',
-        ],
-        fefoRecommendation: 'Dispatch #B-104 Spinach immediately.',
-      ),
-    );
+          (_) async => const DiagnosticReport(
+            rootCause: 'Compressor stall with accelerated ethylene ripening.',
+            spoilageRiskLevel: 'Critical',
+            correctiveSteps: [
+              'Engage backup chiller line.',
+              'Run catalytic ethylene scrubber.',
+              'Expedite stressed crates to front.',
+            ],
+            fefoRecommendation: 'Dispatch #B-104 Spinach immediately.',
+          ),
+        );
 
     await diagnosticProvider.runDiagnosis(breachReading, roomA, 15);
     expect(diagnosticProvider.currentReport, isNotNull);
@@ -180,9 +182,9 @@ void main() {
 
     // Step 3: BR-03 stress penalty (-6h for 15m breach) updates #B-104 from 48h -> 42h
     await fefoProvider.applyStressPenalty('room_a', 15);
-    final updatedBatchA = verify(
-      () => mockBatchRepo.updateBatch(captureAny()),
-    ).captured.single as InventoryBatch;
+    final updatedBatchA =
+        verify(() => mockBatchRepo.updateBatch(captureAny())).captured.single
+            as InventoryBatch;
     expect(updatedBatchA.batchId, 'bat_104');
     expect(updatedBatchA.isStressed, isTrue);
     expect(updatedBatchA.stressPenaltyHours, 6);

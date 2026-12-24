@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/cold_room.dart';
 import '../models/diagnostic_report.dart';
 import '../models/telemetry_reading.dart';
@@ -11,7 +12,7 @@ class DiagnosticProvider extends ChangeNotifier {
   final IDiagnosticService _diagnosticService;
 
   DiagnosticProvider({IDiagnosticService? diagnosticService})
-      : _diagnosticService = diagnosticService ?? DiagnosticService();
+    : _diagnosticService = diagnosticService ?? DiagnosticService();
 
   DiagnosticReport? _currentReport;
   bool _isLoading = false;

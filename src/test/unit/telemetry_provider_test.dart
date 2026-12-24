@@ -60,8 +60,7 @@ void main() {
         .thenAnswer((_) => roomAController.stream);
     when(() => mockRepo.watchLatestReading('room_b'))
         .thenAnswer((_) => roomBController.stream);
-    when(() => mockRepo.writeSimulatedReading(any()))
-        .thenAnswer((_) async {});
+    when(() => mockRepo.writeSimulatedReading(any())).thenAnswer((_) async {});
   });
 
   tearDown(() async {
@@ -70,56 +69,62 @@ void main() {
   });
 
   group('Module 2: TelemetryProvider (TC-07 to TC-12, SUS-T02)', () {
-    test('TC-07: Live stream updates latestReading and notifies listeners', () async {
-      final provider = TelemetryProvider(mockRepo);
-      provider.selectRoom('room_a', room: roomA);
+    test(
+      'TC-07: Live stream updates latestReading and notifies listeners',
+      () async {
+        final provider = TelemetryProvider(mockRepo);
+        provider.selectRoom('room_a', room: roomA);
 
-      final reading = TelemetryReading(
-        readingId: 'tel_01',
-        roomId: 'room_a',
-        temperatureCelsius: 2.2,
-        humidityRh: 90.0,
-        ethylenePpm: 1.0,
-        ammoniaPpm: 0.3,
-        compressorDutyCyclePct: 65.0,
-        timestamp: DateTime(2026, 12, 15, 10, 0),
-      );
+        final reading = TelemetryReading(
+          readingId: 'tel_01',
+          roomId: 'room_a',
+          temperatureCelsius: 2.2,
+          humidityRh: 90.0,
+          ethylenePpm: 1.0,
+          ammoniaPpm: 0.3,
+          compressorDutyCyclePct: 65.0,
+          timestamp: DateTime(2026, 12, 15, 10, 0),
+        );
 
-      roomAController.add(reading);
-      await Future<void>.delayed(Duration.zero);
+        roomAController.add(reading);
+        await Future<void>.delayed(Duration.zero);
 
-      expect(provider.latestReading?.temperatureCelsius, 2.2);
-      expect(provider.latestReading?.humidityRh, 90.0);
-      expect(provider.zoneStatus, ZoneStatus.normal);
-      expect(provider.isLoading, isFalse);
-      provider.dispose();
-    });
+        expect(provider.latestReading?.temperatureCelsius, 2.2);
+        expect(provider.latestReading?.humidityRh, 90.0);
+        expect(provider.zoneStatus, ZoneStatus.normal);
+        expect(provider.isLoading, isFalse);
+        provider.dispose();
+      },
+    );
 
-    test('TC-08: Missing/null sensor field is handled safely without throwing', () async {
-      final provider = TelemetryProvider(mockRepo);
-      provider.selectRoom('room_a', room: roomA);
+    test(
+      'TC-08: Missing/null sensor field is handled safely without throwing',
+      () async {
+        final provider = TelemetryProvider(mockRepo);
+        provider.selectRoom('room_a', room: roomA);
 
-      final partialReading = TelemetryReading(
-        readingId: 'tel_02',
-        roomId: 'room_a',
-        temperatureCelsius: 2.0,
-        humidityRh: 90.0,
-        ethylenePpm: 1.0,
-        ammoniaPpm: null,
-        timestamp: DateTime(2026, 12, 15, 10, 1),
-      );
+        final partialReading = TelemetryReading(
+          readingId: 'tel_02',
+          roomId: 'room_a',
+          temperatureCelsius: 2.0,
+          humidityRh: 90.0,
+          ethylenePpm: 1.0,
+          ammoniaPpm: null,
+          timestamp: DateTime(2026, 12, 15, 10, 1),
+        );
 
-      roomAController.add(partialReading);
-      await Future<void>.delayed(Duration.zero);
+        roomAController.add(partialReading);
+        await Future<void>.delayed(Duration.zero);
 
-      expect(provider.latestReading?.ammoniaPpm, isNull);
-      expect(
-        provider.evaluateMetricStatus(null, max: roomA.maxAmmoniaPpm),
-        ZoneStatus.normal,
-      );
-      expect(provider.zoneStatus, ZoneStatus.normal);
-      provider.dispose();
-    });
+        expect(provider.latestReading?.ammoniaPpm, isNull);
+        expect(
+          provider.evaluateMetricStatus(null, max: roomA.maxAmmoniaPpm),
+          ZoneStatus.normal,
+        );
+        expect(provider.zoneStatus, ZoneStatus.normal);
+        provider.dispose();
+      },
+    );
 
     test('TC-09 & TC-10: BR-02 classifies Normal, Warning (within 10%) and Critical', () {
       final provider = TelemetryProvider(mockRepo);
@@ -133,7 +138,10 @@ void main() {
         ammoniaPpm: 0.4,
         timestamp: DateTime(2026, 12, 15, 10, 2),
       );
-      expect(provider.evaluateZoneStatus(normalReading, roomA), ZoneStatus.normal);
+      expect(
+        provider.evaluateZoneStatus(normalReading, roomA),
+        ZoneStatus.normal,
+      );
 
       // Within 10% of maxTemp (4.0 - 0.35 = 3.65) -> Warning
       final warningReading = TelemetryReading(
@@ -145,7 +153,10 @@ void main() {
         ammoniaPpm: 0.4,
         timestamp: DateTime(2026, 12, 15, 10, 3),
       );
-      expect(provider.evaluateZoneStatus(warningReading, roomA), ZoneStatus.warning);
+      expect(
+        provider.evaluateZoneStatus(warningReading, roomA),
+        ZoneStatus.warning,
+      );
 
       // Exceeds maxTemp (6.8 > 4.0) -> Critical
       final criticalReading = TelemetryReading(
@@ -157,7 +168,10 @@ void main() {
         ammoniaPpm: 0.4,
         timestamp: DateTime(2026, 12, 15, 10, 4),
       );
-      expect(provider.evaluateZoneStatus(criticalReading, roomA), ZoneStatus.critical);
+      expect(
+        provider.evaluateZoneStatus(criticalReading, roomA),
+        ZoneStatus.critical,
+      );
       provider.dispose();
     });
 
@@ -185,9 +199,11 @@ void main() {
       );
 
       expect(ok, isTrue);
-      final captured = verify(
-        () => mockRepo.writeSimulatedReading(captureAny()),
-      ).captured.single as TelemetryReading;
+      final captured =
+          verify(() => mockRepo.writeSimulatedReading(captureAny()))
+                  .captured
+                  .single
+              as TelemetryReading;
       expect(captured.roomId, 'room_a');
       expect(captured.isSimulated, isTrue);
       expect(captured.ethylenePpm, greaterThan(roomA.maxEthylenePpm));
@@ -236,16 +252,19 @@ void main() {
       provider.dispose();
     });
 
-    test('NFR-04: Stream error enables non-blocking Offline Mode without crashing', () async {
-      final provider = TelemetryProvider(mockRepo);
-      provider.selectRoom('room_a', room: roomA);
+    test(
+      'NFR-04: Stream error enables non-blocking Offline Mode without crashing',
+      () async {
+        final provider = TelemetryProvider(mockRepo);
+        provider.selectRoom('room_a', room: roomA);
 
-      roomAController.addError(Exception('Network dropped'));
-      await Future<void>.delayed(Duration.zero);
+        roomAController.addError(Exception('Network dropped'));
+        await Future<void>.delayed(Duration.zero);
 
-      expect(provider.isOfflineMode, isTrue);
-      expect(provider.errorMessage, contains('Offline'));
-      provider.dispose();
-    });
+        expect(provider.isOfflineMode, isTrue);
+        expect(provider.errorMessage, contains('Offline'));
+        provider.dispose();
+      },
+    );
   });
 }

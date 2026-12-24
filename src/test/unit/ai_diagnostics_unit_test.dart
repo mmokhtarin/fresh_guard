@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fresh_guard/models/cold_room.dart';
 import 'package:fresh_guard/models/telemetry_reading.dart';
@@ -102,12 +103,15 @@ void main() {
       expect(report.fefoRecommendation, contains('Priority #1'));
     });
 
-    test('TC-27: Detects temperature excursion and notes elevated compressor duty', () {
-      final report = engine.evaluateOffline(tempBreachReading, testRoom);
-      expect(report.isFromFallback, isTrue);
-      expect(report.spoilageRiskLevel, 'Critical');
-      expect(report.rootCause, contains('Compressor duty cycle'));
-    });
+    test(
+      'TC-27: Detects temperature excursion and notes elevated compressor duty',
+      () {
+        final report = engine.evaluateOffline(tempBreachReading, testRoom);
+        expect(report.isFromFallback, isTrue);
+        expect(report.spoilageRiskLevel, 'Critical');
+        expect(report.rootCause, contains('Compressor duty cycle'));
+      },
+    );
 
     test('TC-28: Executes offline heuristic fallback in under 200ms', () {
       final stopwatch = Stopwatch()..start();
@@ -140,39 +144,44 @@ void main() {
       service = DiagnosticService(client: mockHttpClient);
     });
 
-    test('TC-29: Returns parsed Gemini report on HTTP 200 and strips PII', () async {
-      when(
-        () => mockHttpClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
-      ).thenAnswer((_) async => http.Response(validAiResponse, 200));
+    test(
+      'TC-29: Returns parsed Gemini report on HTTP 200 and strips PII',
+      () async {
+        when(
+          () => mockHttpClient.post(
+            any(),
+            headers: any(named: 'headers'),
+            body: any(named: 'body'),
+          ),
+        ).thenAnswer((_) async => http.Response(validAiResponse, 200));
 
-      final report = await service.requestDiagnosis(
-        tempBreachReading,
-        testRoom,
-        15,
-      );
+        final report = await service.requestDiagnosis(
+          tempBreachReading,
+          testRoom,
+          15,
+        );
 
-      expect(report.isFromFallback, isFalse);
-      expect(report.isCached, isFalse);
-      expect(report.spoilageRiskLevel, 'Moderate');
-      expect(report.correctiveSteps.length, 3);
+        expect(report.isFromFallback, isFalse);
+        expect(report.isCached, isFalse);
+        expect(report.spoilageRiskLevel, 'Moderate');
+        expect(report.correctiveSteps.length, 3);
 
-      final captured = verify(
-        () => mockHttpClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: captureAny(named: 'body'),
-        ),
-      ).captured.single as String;
+        final captured =
+            verify(
+                  () => mockHttpClient.post(
+                    any(),
+                    headers: any(named: 'headers'),
+                    body: captureAny(named: 'body'),
+                  ),
+                ).captured.single
+                as String;
 
-      final sentBody = jsonDecode(captured) as Map<String, dynamic>;
-      expect(sentBody.containsKey('roomName'), isFalse);
-      expect(sentBody.containsKey('updatedBy'), isFalse);
-      expect(sentBody['target_storage_type'], 'Leafy Greens');
-    });
+        final sentBody = jsonDecode(captured) as Map<String, dynamic>;
+        expect(sentBody.containsKey('roomName'), isFalse);
+        expect(sentBody.containsKey('updatedBy'), isFalse);
+        expect(sentBody['target_storage_type'], 'Leafy Greens');
+      },
+    );
 
     test('TC-30: Serves identical reading from 5-minute local cache', () async {
       when(
@@ -184,7 +193,11 @@ void main() {
       ).thenAnswer((_) async => http.Response(validAiResponse, 200));
 
       await service.requestDiagnosis(tempBreachReading, testRoom, 15);
-      final cachedReport = await service.requestDiagnosis(tempBreachReading, testRoom, 15);
+      final cachedReport = await service.requestDiagnosis(
+        tempBreachReading,
+        testRoom,
+        15,
+      );
 
       expect(cachedReport.isCached, isTrue);
       expect(cachedReport.isFromFallback, isFalse);
@@ -197,45 +210,51 @@ void main() {
       ).called(1);
     });
 
-    test('TC-31: Enforces 5 requests / 10 min rate limit and falls back locally', () async {
-      final now = DateTime.now().millisecondsSinceEpoch.toString();
-      SharedPreferences.setMockInitialValues({
-        'ai_request_log_room-01': [now, now, now, now, now],
-      });
+    test(
+      'TC-31: Enforces 5 requests / 10 min rate limit and falls back locally',
+      () async {
+        final now = DateTime.now().millisecondsSinceEpoch.toString();
+        SharedPreferences.setMockInitialValues({
+          'ai_request_log_room-01': [now, now, now, now, now],
+        });
 
-      final report = await service.requestDiagnosis(
-        ethyleneBreachReading,
-        testRoom,
-        10,
-      );
+        final report = await service.requestDiagnosis(
+          ethyleneBreachReading,
+          testRoom,
+          10,
+        );
 
-      expect(report.isFromFallback, isTrue);
-      verifyNever(
-        () => mockHttpClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
-      );
-    });
+        expect(report.isFromFallback, isTrue);
+        verifyNever(
+          () => mockHttpClient.post(
+            any(),
+            headers: any(named: 'headers'),
+            body: any(named: 'body'),
+          ),
+        );
+      },
+    );
 
-    test('TC-32: Cuts over to local fallback on HTTP 500 or network exception', () async {
-      when(
-        () => mockHttpClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
-      ).thenThrow(Exception('No internet connection'));
+    test(
+      'TC-32: Cuts over to local fallback on HTTP 500 or network exception',
+      () async {
+        when(
+          () => mockHttpClient.post(
+            any(),
+            headers: any(named: 'headers'),
+            body: any(named: 'body'),
+          ),
+        ).thenThrow(Exception('No internet connection'));
 
-      final report = await service.requestDiagnosis(
-        ammoniaBreachReading,
-        testRoom,
-        20,
-      );
+        final report = await service.requestDiagnosis(
+          ammoniaBreachReading,
+          testRoom,
+          20,
+        );
 
-      expect(report.isFromFallback, isTrue);
-      expect(report.spoilageRiskLevel, 'Critical');
-    });
+        expect(report.isFromFallback, isTrue);
+        expect(report.spoilageRiskLevel, 'Critical');
+      },
+    );
   });
 }

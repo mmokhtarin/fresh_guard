@@ -234,7 +234,9 @@ class DutyCycleBanner extends StatelessWidget {
                 backgroundColor: AppTheme.tabTrack,
                 valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                 semanticsLabel: 'Compressor duty cycle percentage',
-                semanticsValue: dutyCyclePct == null ? '0' : dutyCyclePct!.toStringAsFixed(0),
+                semanticsValue: dutyCyclePct == null
+                    ? '0'
+                    : dutyCyclePct!.toStringAsFixed(0),
               ),
             ),
             if (onReviewBaseline != null && (hasAnomaly || isMonitoring)) ...[

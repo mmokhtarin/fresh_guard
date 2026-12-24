@@ -55,7 +55,8 @@ class FirestoreBatchRepository implements IBatchRepository {
               .toList(),
         );
   }
-    @override
+
+  @override
   Stream<List<InventoryBatch>> watchDispatchedHistory() {
     // SRS Table 3.10: Filter 90-day retention client-side to avoid Firestore composite indexes.
     final cutoff = DateTime.now().subtract(
@@ -75,6 +76,7 @@ class FirestoreBatchRepository implements IBatchRepository {
               .toList(),
         );
   }
+
   @override
   Future<void> addBatch(InventoryBatch batch) async {
     await _batchesRef.doc(batch.batchId).set(batch.toJson());

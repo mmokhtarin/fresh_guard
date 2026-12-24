@@ -549,7 +549,7 @@ class _FefoQueueScreenState extends State<FefoQueueScreen> {
                           ),
                         ),
                       ),
-                    ]
+                    ],
                   ),
                 ),
                 Text(
