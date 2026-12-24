@@ -145,7 +145,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             ),
-                    IconButton(
+          IconButton(
             tooltip: 'Cold Room Setup',
             icon: const Icon(Icons.settings),
             onPressed: () {
@@ -162,10 +162,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               } on ProviderNotFoundException {
                 // Safe no-op in isolated widget tests.
               }
-              navigator.pushNamedAndRemoveUntil(
-                AppRoutes.login,
-                (_) => false,
-              );
+              navigator.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
             },
           ),
         ],
@@ -176,7 +173,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-    void _openSimulatorSheet(BuildContext context, ColdRoom room) {
+  void _openSimulatorSheet(BuildContext context, ColdRoom room) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -304,8 +301,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                errorMessage ??
-                    'Create a cold room profile to begin streaming live telemetry.',
+                errorMessage ?? 'Create a cold room profile to begin streaming live telemetry.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppTheme.secondaryText,

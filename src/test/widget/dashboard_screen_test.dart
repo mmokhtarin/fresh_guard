@@ -84,9 +84,8 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.lightTheme,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(textScale),
-          ),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: const DashboardScreen(),
@@ -94,71 +93,83 @@ void main() {
     );
   }
 
-  group('UI-03 DashboardScreen Widget Tests (FR-04 to FR-06, SUS-T02, SUS-T03)', () {
-    testWidgets('Renders all 4 sensor cards and switches to ZONE CRITICAL on breach', (tester) async {
-      await tester.pumpWidget(buildTestApp());
-      roomsController.add([roomA, roomB]);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+  group(
+    'UI-03 DashboardScreen Widget Tests (FR-04 to FR-06, SUS-T02, SUS-T03)',
+    () {
+      testWidgets(
+        'Renders all 4 sensor cards and switches to ZONE CRITICAL on breach',
+        (tester) async {
+          await tester.pumpWidget(buildTestApp());
+          roomsController.add([roomA, roomB]);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
 
-      roomAController.add(
-        TelemetryReading(
-          readingId: 't1',
-          roomId: 'room_a',
-          temperatureCelsius: 6.8,
-          humidityRh: 88.0,
-          ethylenePpm: 12.4,
-          ammoniaPpm: 0.8,
-          compressorDutyCyclePct: 65.0,
-          timestamp: DateTime(2026, 12, 15, 10, 0),
-        ),
+          roomAController.add(
+            TelemetryReading(
+              readingId: 't1',
+              roomId: 'room_a',
+              temperatureCelsius: 6.8,
+              humidityRh: 88.0,
+              ethylenePpm: 12.4,
+              ammoniaPpm: 0.8,
+              compressorDutyCyclePct: 65.0,
+              timestamp: DateTime(2026, 12, 15, 10, 0),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+
+          expect(find.text('Telemetry Dashboard'), findsOneWidget);
+          expect(find.text('ZONE CRITICAL'), findsOneWidget);
+          expect(find.text('Temperature'), findsOneWidget);
+          expect(find.text('Humidity'), findsOneWidget);
+          expect(find.text('Ethylene (C₂H₄)'), findsOneWidget);
+          expect(find.textContaining('Ammonia'), findsWidgets);
+        },
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Telemetry Dashboard'), findsOneWidget);
-      expect(find.text('ZONE CRITICAL'), findsOneWidget);
-      expect(find.text('Temperature'), findsOneWidget);
-      expect(find.text('Humidity'), findsOneWidget);
-      expect(find.text('Ethylene (C₂H₄)'), findsOneWidget);
-      expect(find.textContaining('Ammonia'), findsWidgets);
-    });
+      testWidgets(
+        'Tapping Room B chip switches active room filter (FR-06 / TC-11)',
+        (tester) async {
+          await tester.pumpWidget(buildTestApp());
+          roomsController.add([roomA, roomB]);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
 
-    testWidgets('Tapping Room B chip switches active room filter (FR-06 / TC-11)', (tester) async {
-      await tester.pumpWidget(buildTestApp());
-      roomsController.add([roomA, roomB]);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+          await tester.tap(find.text('Room B'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text('Room B'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('ZONE STATUS · ROOM B'), findsOneWidget);
-    });
-
-    testWidgets('SUS-T03: Holds layout at 200% text scaling with zero overflow', (tester) async {
-      await tester.pumpWidget(buildTestApp(textScale: 2.0));
-      roomsController.add([roomA, roomB]);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      roomAController.add(
-        TelemetryReading(
-          readingId: 't2',
-          roomId: 'room_a',
-          temperatureCelsius: 2.5,
-          humidityRh: 90.0,
-          ethylenePpm: 1.0,
-          ammoniaPpm: 0.4,
-          compressorDutyCyclePct: 65.0,
-          timestamp: DateTime(2026, 12, 15, 10, 5),
-        ),
+          expect(find.text('ZONE STATUS · ROOM B'), findsOneWidget);
+        },
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
 
-      expect(tester.takeException(), isNull);
-    });
-  });
+      testWidgets(
+        'SUS-T03: Holds layout at 200% text scaling with zero overflow',
+        (tester) async {
+          await tester.pumpWidget(buildTestApp(textScale: 2.0));
+          roomsController.add([roomA, roomB]);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+
+          roomAController.add(
+            TelemetryReading(
+              readingId: 't2',
+              roomId: 'room_a',
+              temperatureCelsius: 2.5,
+              humidityRh: 90.0,
+              ethylenePpm: 1.0,
+              ammoniaPpm: 0.4,
+              compressorDutyCyclePct: 65.0,
+              timestamp: DateTime(2026, 12, 15, 10, 5),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+
+          expect(tester.takeException(), isNull);
+        },
+      );
+    },
+  );
 }

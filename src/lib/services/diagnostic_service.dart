@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/cold_room.dart';
 import '../models/diagnostic_report.dart';
 import '../models/telemetry_reading.dart';
@@ -35,9 +37,9 @@ class DiagnosticService implements IDiagnosticService {
     LocalHeuristicEngine? fallbackEngine,
     this.proxyUrl = defaultProxyUrl,
     Future<SharedPreferences> Function()? prefsFactory,
-  })  : _client = client ?? http.Client(),
-        _fallbackEngine = fallbackEngine ?? const LocalHeuristicEngine(),
-        _prefsFactory = prefsFactory ?? SharedPreferences.getInstance;
+  }) : _client = client ?? http.Client(),
+       _fallbackEngine = fallbackEngine ?? const LocalHeuristicEngine(),
+       _prefsFactory = prefsFactory ?? SharedPreferences.getInstance;
 
   @override
   Future<DiagnosticReport> requestDiagnosis(

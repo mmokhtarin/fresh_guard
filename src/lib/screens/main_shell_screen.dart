@@ -52,8 +52,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
       final reading = telemetry.latestReading;
       if (room != null && reading != null) {
-        final mins =
-            incident.durationMinutes > 0 ? incident.durationMinutes : 15;
+        final mins = incident.durationMinutes > 0
+            ? incident.durationMinutes
+            : 15;
         unawaited(diagnostic.runDiagnosis(reading, room, mins));
       }
     } on ProviderNotFoundException {

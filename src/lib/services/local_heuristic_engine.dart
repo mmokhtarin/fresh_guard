@@ -26,8 +26,7 @@ class LocalHeuristicEngine {
           'Inspect evaporator coils and refrigerant valves for mechanical leaks.',
           'Quarantine exposed batches pending food safety and QA inspection.',
         ],
-        fefoRecommendation:
-            'Suspend dispatch for exposed batches until QA clearance is confirmed.',
+        fefoRecommendation: 'Suspend dispatch for exposed batches until QA clearance is confirmed.',
         isFromFallback: true,
       );
     }
@@ -45,8 +44,7 @@ class LocalHeuristicEngine {
           'Purge room air via controlled ventilation cycle.',
           'Segregate high ethylene-emitting produce from sensitive stock.',
         ],
-        fefoRecommendation:
-            'Apply stress penalty and promote affected batches to Priority #1 dispatch.',
+        fefoRecommendation: 'Apply stress penalty and promote affected batches to Priority #1 dispatch.',
         isFromFallback: true,
       );
     }
@@ -57,17 +55,17 @@ class LocalHeuristicEngine {
       final isOverTemp = temp > room.maxTempCelsius;
       final compressorNote =
           dutyCycle != null && dutyCycle > room.expectedDutyCyclePct
-              ? ' Compressor duty cycle is elevated (${dutyCycle.toStringAsFixed(0)}%).'
-              : '';
+          ? ' Compressor duty cycle is elevated (${dutyCycle.toStringAsFixed(0)}%).'
+          : '';
 
       return DiagnosticReport(
         rootCause: isOverTemp
             ? 'Temperature excursion (${temp.toStringAsFixed(1)}°C > '
-                '${room.maxTempCelsius.toStringAsFixed(1)}°C) suggests a chiller '
-                'stall, evaporator frost build-up, or door seal breach.$compressorNote'
+                  '${room.maxTempCelsius.toStringAsFixed(1)}°C) suggests a chiller '
+                  'stall, evaporator frost build-up, or door seal breach.$compressorNote'
             : 'Under-temperature excursion (${temp.toStringAsFixed(1)}°C < '
-                '${room.minTempCelsius.toStringAsFixed(1)}°C) risks chilling injury '
-                'to ${room.targetStorageType}.$compressorNote',
+                  '${room.minTempCelsius.toStringAsFixed(1)}°C) risks chilling injury '
+                  'to ${room.targetStorageType}.$compressorNote',
         spoilageRiskLevel: (temp - room.maxTempCelsius).abs() >= 3.0
             ? 'Critical'
             : 'Moderate',
@@ -76,8 +74,7 @@ class LocalHeuristicEngine {
           'Verify evaporator fan motor operation and check for coil icing.',
           'Engage backup cooling circuit if temperature does not stabilize in 15 minutes.',
         ],
-        fefoRecommendation:
-            'Expedite dispatch of near-expiry batches to minimize thermal stress loss.',
+        fefoRecommendation: 'Expedite dispatch of near-expiry batches to minimize thermal stress loss.',
         isFromFallback: true,
       );
     }
@@ -96,8 +93,7 @@ class LocalHeuristicEngine {
           'Check condensate drain lines for blockages or standing water.',
           'Inspect packaging integrity for moisture condensation or wilting.',
         ],
-        fefoRecommendation:
-            'Prioritize moisture-sensitive batches in the next FEFO dispatch window.',
+        fefoRecommendation: 'Prioritize moisture-sensitive batches in the next FEFO dispatch window.',
         isFromFallback: true,
       );
     }

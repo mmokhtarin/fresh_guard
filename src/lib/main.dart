@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'core/constants/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -98,9 +99,7 @@ class FreshGuardApp extends StatelessWidget {
                 getCurrentUserRole: () => auth.currentUser?.role ?? 'manager',
               )..startListening()),
         ),
-        ChangeNotifierProvider(
-          create: (_) => DiagnosticProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => DiagnosticProvider()),
       ],
       child: MaterialApp(
         title: 'FreshGuard: Intelligent Cold Storage Diagnostics',

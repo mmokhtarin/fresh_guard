@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/cold_room.dart';
 import '../models/telemetry_reading.dart';
 import '../providers/diagnostic_provider.dart';
@@ -11,10 +12,7 @@ import '../providers/telemetry_provider.dart';
 class AiDiagnosticScreen extends StatelessWidget {
   final String incidentId;
 
-  const AiDiagnosticScreen({
-    super.key,
-    this.incidentId = 'active-incident',
-  });
+  const AiDiagnosticScreen({super.key, this.incidentId = 'active-incident'});
 
   static const Color _navy = Color(0xFF0B192C);
   static const Color _teal = Color(0xFF0D9488);
@@ -85,8 +83,8 @@ class AiDiagnosticScreen extends StatelessWidget {
                       report?.isFromFallback == true
                           ? 'Offline Local Engine'
                           : (report?.isCached == true
-                              ? 'Gemini 3.5 Lite (Cached)'
-                              : 'Gemini 3.5 Lite'),
+                                ? 'Gemini 3.5 Lite (Cached)'
+                                : 'Gemini 3.5 Lite'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
