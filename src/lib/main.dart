@@ -8,18 +8,18 @@ import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/diagnostic_provider.dart';
 import 'providers/facility_provider.dart';
-import 'repositories/auth_repository.dart';
-import 'repositories/room_repository.dart';
 import 'providers/fefo_provider.dart';
+import 'providers/incident_provider.dart';
+import 'providers/telemetry_provider.dart';
+import 'repositories/auth_repository.dart';
 import 'repositories/batch_repository.dart';
+import 'repositories/incident_repository.dart';
+import 'repositories/room_repository.dart';
+import 'repositories/telemetry_repository.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/room_setup_screen.dart';
-import 'providers/incident_provider.dart';
-import 'repositories/incident_repository.dart';
 import 'services/notification_service.dart';
-import 'providers/telemetry_provider.dart';
-import 'repositories/telemetry_repository.dart';
 
 final NotificationService notificationService = NotificationService();
 
@@ -58,30 +58,6 @@ class FreshGuardApp extends StatelessWidget {
               FacilityProvider(roomRepository ?? FirestoreRoomRepository())
                 ..startListening(),
         ),
-        ChangeNotifierProxyProvider<AuthProvider, IncidentProvider>(
-          create: (_) => IncidentProvider(
-            repository: FirestoreIncidentRepository(),
-            notificationService: notificationService,
-          ),
-          update: (_, auth, incidents) {
-            if (auth.currentUser != null) incidents!.startListening();
-            return incidents!;
-          },
-        ),
-        ChangeNotifierProxyProvider<IncidentProvider, TelemetryProvider>(
-          create: (_) => TelemetryProvider(
-            telemetryRepository ?? FirestoreTelemetryRepository(),
-          ),
-          update: (_, incidents, telemetry) {
-            final provider =
-                telemetry ??
-                TelemetryProvider(
-                  telemetryRepository ?? FirestoreTelemetryRepository(),
-                );
-            provider.onReadingEvaluated = incidents.evaluateBreach;
-            return provider;
-          },
-        ),
         ChangeNotifierProxyProvider<AuthProvider, FefoProvider>(
           create: (context) {
             final auth = context.read<AuthProvider>();
@@ -98,6 +74,36 @@ class FreshGuardApp extends StatelessWidget {
                 getCurrentUserId: () => auth.currentUser?.userId ?? 'staff-001',
                 getCurrentUserRole: () => auth.currentUser?.role ?? 'manager',
               )..startListening()),
+        ),
+        ChangeNotifierProxyProvider2<
+          AuthProvider,
+          FefoProvider,
+          IncidentProvider
+        >(
+          create: (_) => IncidentProvider(
+            repository: FirestoreIncidentRepository(),
+            notificationService: notificationService,
+          ),
+          update: (_, auth, fefo, incidents) {
+            final provider = incidents!;
+            provider.onBreachDurationUpdated = fefo.applyStressPenalty;
+            if (auth.currentUser != null) provider.startListening();
+            return provider;
+          },
+        ),
+        ChangeNotifierProxyProvider<IncidentProvider, TelemetryProvider>(
+          create: (_) => TelemetryProvider(
+            telemetryRepository ?? FirestoreTelemetryRepository(),
+          ),
+          update: (_, incidents, telemetry) {
+            final provider =
+                telemetry ??
+                TelemetryProvider(
+                  telemetryRepository ?? FirestoreTelemetryRepository(),
+                );
+            provider.onReadingEvaluated = incidents.evaluateBreach;
+            return provider;
+          },
         ),
         ChangeNotifierProvider(create: (_) => DiagnosticProvider()),
       ],
