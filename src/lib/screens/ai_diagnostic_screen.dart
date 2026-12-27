@@ -392,21 +392,23 @@ class AiDiagnosticScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(10),
-                        border: const Border(
-                          left: BorderSide(color: _teal, width: 4),
-                        ),
+                        color: const Color(
+                          0xFFF8FAFC,
+                        ), // Soft slate tint (or AppTheme.infoSurface)
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFFE2E8F0),
+                        ), // Clean full border, no left bar
                       ),
                       child: Text(
                         report.rootCause,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w600,
-                          color: _navy,
                           height: 1.4,
+                          color: Color(0xFF0B192C),
                         ),
                       ),
                     ),
