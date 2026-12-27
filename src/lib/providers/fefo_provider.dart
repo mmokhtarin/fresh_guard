@@ -231,7 +231,9 @@ class FefoProvider extends ChangeNotifier {
     );
 
     _activeBatches = _activeBatches.where((b) => b.batchId != batchId).toList();
-    _dispatchedHistory = [dispatched, ..._dispatchedHistory];
+    if (!_dispatchedHistory.any((b) => b.batchId == dispatched.batchId)) {
+      _dispatchedHistory = [dispatched, ..._dispatchedHistory];
+    }
     notifyListeners();
   }
 
