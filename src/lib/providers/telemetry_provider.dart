@@ -114,6 +114,7 @@ class TelemetryProvider extends ChangeNotifier {
     _lastEvaluatedTimestamp = null;
     _resetDutyCycleTracking();
     _isLoading = true;
+    _isOfflineMode = false;
     _errorMessage = null;
     _safeNotify();
 
@@ -317,6 +318,7 @@ class TelemetryProvider extends ChangeNotifier {
 
   void _onReading(TelemetryReading? reading) {
     _isLoading = false;
+    _isOfflineMode = false;
     _errorMessage = null;
     _latestReading = reading;
 
