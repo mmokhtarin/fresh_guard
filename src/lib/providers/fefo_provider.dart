@@ -177,7 +177,9 @@ class FefoProvider extends ChangeNotifier {
 
     try {
       await _repo.addBatch(normalised);
-      _activeBatches = [..._activeBatches, normalised];
+      if (!_activeBatches.any((b) => b.batchId == normalised.batchId)) {
+        _activeBatches = [..._activeBatches, normalised];
+      }
     } catch (e) {
       _errorMessage = 'Failed to register batch: $e';
       rethrow;
@@ -229,7 +231,9 @@ class FefoProvider extends ChangeNotifier {
     );
 
     _activeBatches = _activeBatches.where((b) => b.batchId != batchId).toList();
-    _dispatchedHistory = [dispatched, ..._dispatchedHistory];
+    if (!_dispatchedHistory.any((b) => b.batchId == dispatched.batchId)) {
+      _dispatchedHistory = [dispatched, ..._dispatchedHistory];
+    }
     notifyListeners();
   }
 
